@@ -9,12 +9,30 @@ export const equipmentSortBySchema = z.enum([
   "createdAt",
   "updatedAt",
   "status",
+  "pinned",
 ]);
 
 export const sortOrderSchema = z.enum(["asc", "desc"]);
 
 export const equipmentIdSchema = z.object({
   id: z.uuid("Invalid equipment ID"),
+});
+
+export const equipmentPinSchema = z.object({
+  equipmentId: z.uuid("Invalid equipment ID"),
+});
+
+export const listPinnedEquipmentSchema = z.object({
+  page: z.number().int().min(1).default(1),
+  pageSize: z.number().int().min(1).max(200).default(10),
+  search: z
+    .string()
+    .trim()
+    .max(120)
+    .optional()
+    .transform((value) => (value && trim(value) !== "" ? value : undefined)),
+  sortBy: equipmentSortBySchema.default("updatedAt"),
+  sortOrder: sortOrderSchema.default("desc"),
 });
 
 const optionalDescriptionSchema = z

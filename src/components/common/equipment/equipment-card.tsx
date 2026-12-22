@@ -9,6 +9,7 @@ import {
   GripVertical,
   MoreHorizontal,
   Pencil,
+  Pin,
   Trash2,
 } from "lucide-react";
 import {
@@ -34,6 +35,7 @@ interface EquipmentCardProps {
   canModify?: boolean;
   isOverlay?: boolean;
   isUpdating?: boolean;
+  onTogglePin?: (item: EquipmentListItem) => void;
   onView?: (item: EquipmentListItem) => void;
   onEdit?: (item: EquipmentListItem) => void;
   onDelete?: (item: EquipmentListItem) => void;
@@ -44,6 +46,7 @@ const EquipmentCardComponent = ({
   canModify = true,
   isOverlay = false,
   isUpdating = false,
+  onTogglePin,
   onView,
   onEdit,
   onDelete,
@@ -141,15 +144,40 @@ const EquipmentCardComponent = ({
         </div>
       </div>
 
-      {/* Title + drag handle */}
+      {/* Title + pin icon + drag handle */}
       <div className="mb-1.5 flex items-start justify-between gap-2">
-        <button
-          type="button"
-          onClick={() => onView?.(item)}
-          className="line-clamp-2 text-left text-[14px] font-semibold leading-snug text-foreground hover:text-primary hover:underline cursor-pointer"
-        >
-          {item.name}
-        </button>
+        <div className="flex min-w-0 items-start gap-1.5">
+          {!isOverlay && onTogglePin && (
+            <button
+              type="button"
+              onPointerDown={(event) => event.stopPropagation()}
+              onClick={(event) => {
+                event.stopPropagation();
+                onTogglePin(item);
+              }}
+              aria-label={
+                item.isPinned ? `Unpin ${item.name}` : `Pin ${item.name}`
+              }
+              aria-pressed={item.isPinned}
+              title={item.isPinned ? "Unpin equipment" : "Pin equipment"}
+              className={cn(
+                "mt-0.5 shrink-0 rounded p-0.5 transition-colors hover:bg-accent cursor-pointer",
+                item.isPinned
+                  ? "text-primary"
+                  : "text-muted-foreground/60 hover:text-primary",
+              )}
+            >
+              <Pin className={cn("size-3.5", item.isPinned && "fill-current")} />
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => onView?.(item)}
+            className="line-clamp-2 text-left text-[14px] font-semibold leading-snug text-foreground hover:text-primary hover:underline cursor-pointer"
+          >
+            {item.name}
+          </button>
+        </div>
 
         {canModify && (
           <button

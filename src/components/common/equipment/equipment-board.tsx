@@ -47,6 +47,7 @@ interface EquipmentBoardProps {
   onResetFilters: () => void;
   onViewChange: (view: "table" | "board") => void;
   onStatusMove: (id: string, nextStatus: EquipmentStatusType) => void;
+  onTogglePin: (item: EquipmentListItem) => void;
   onView: (item: EquipmentListItem) => void;
   onEdit: (item: EquipmentListItem) => void;
   onDelete: (item: EquipmentListItem) => void;
@@ -60,6 +61,7 @@ const BoardColumn = memo(
     items,
     updatingId,
     isLoading,
+    onTogglePin,
     onView,
     onEdit,
     onDelete,
@@ -69,6 +71,7 @@ const BoardColumn = memo(
     items: EquipmentListItem[];
     updatingId: string | null;
     isLoading: boolean;
+    onTogglePin: (item: EquipmentListItem) => void;
     onView: (item: EquipmentListItem) => void;
     onEdit: (item: EquipmentListItem) => void;
     onDelete: (item: EquipmentListItem) => void;
@@ -90,13 +93,14 @@ const BoardColumn = memo(
             item={item}
             canModify={item.createdById === currentUserId}
             isUpdating={updatingId === item.id}
+            onTogglePin={onTogglePin}
             onView={onView}
             onEdit={onEdit}
             onDelete={onDelete}
           />
         </div>
       ),
-      [currentUserId, updatingId, onView, onEdit, onDelete],
+      [currentUserId, updatingId, onTogglePin, onView, onEdit, onDelete],
     );
 
     return (
@@ -165,6 +169,7 @@ export const EquipmentBoard = ({
   onResetFilters,
   onViewChange,
   onStatusMove,
+  onTogglePin,
   onView,
   onEdit,
   onDelete,
@@ -263,6 +268,7 @@ export const EquipmentBoard = ({
                 items={grouped[status] ?? []}
                 updatingId={updatingId}
                 isLoading={isLoading}
+                onTogglePin={onTogglePin}
                 onView={onView}
                 onEdit={onEdit}
                 onDelete={onDelete}

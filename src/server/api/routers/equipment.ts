@@ -3,8 +3,10 @@ import { TRPCError } from "@trpc/server";
 import {
   createEquipmentSchema,
   equipmentIdSchema,
+  equipmentPinSchema,
   equipmentStatsInputSchema,
   listEquipmentSchema,
+  listPinnedEquipmentSchema,
   updateEquipmentSchema,
 } from "@/lib/equipment/validation";
 import { bumpCache, cached } from "@/lib/cache";
@@ -75,6 +77,27 @@ const ensureAssigneeExists = async (assignedToId: string | null | undefined) => 
   }
 };
 
+const attachPinState = async <T extends { id: string }>(
+  items: T[],
+  userId: string,
+): Promise<(T & { isPinned: boolean })[]> => {
+  if (items.length === 0) return [];
+
+  const pins = await prisma.equipmentPin.findMany({
+    where: {
+      userId,
+      equipmentId: { in: items.map((item) => item.id) },
+    },
+    select: { equipmentId: true },
+  });
+
+  const pinnedIds = new Set(pins.map((pin) => pin.equipmentId));
+  return items.map((item) => ({
+    ...item,
+    isPinned: pinnedIds.has(item.id),
+  }));
+};
+
 const ensureEquipmentOwner = async (id: string, userId: string) => {
   const existing = await prisma.equipment.findUnique({
     where: { id },
@@ -127,53 +150,119 @@ export const equipmentRouter = createTRPCRouter({
 
   getAll: protectedProcedure
     .input(listEquipmentSchema)
-    .query(({ ctx, input }) =>
-      cached(
+    .query(async ({ ctx, input }) => {
+      const buildWhere = (): Prisma.EquipmentWhereInput => {
+        const and: Prisma.EquipmentWhereInput[] = [];
+
+        if (input.onlyMine) {
+          and.push({ createdById: ctx.user.id });
+        }
+
+        if (input.status) and.push({ status: input.status });
+
+        if (input.subcategoryId) {
+          and.push({ categoryId: input.subcategoryId });
+        } else if (input.categoryId) {
+          and.push({
+            OR: [
+              { categoryId: input.categoryId },
+              { category: { parentId: input.categoryId } },
+            ],
+          });
+        }
+
+        if (input.assignedToId === "unassigned") {
+          and.push({ assignedToId: null });
+        } else if (input.assignedToId) {
+          and.push({ assignedToId: input.assignedToId });
+        }
+
+        if (input.search) {
+          const contains = {
+            contains: input.search,
+            mode: "insensitive" as const,
+          };
+          and.push({
+            OR: [
+              { name: contains },
+              { description: contains },
+              { category: { name: contains } },
+              { category: { parent: { name: contains } } },
+              { assignedTo: { name: contains } },
+            ],
+          });
+        }
+
+        return { AND: and };
+      };
+
+      // Per-user pinned-first ordering bypasses shared Redis cache so users never share pin order.
+      if (input.sortBy === "pinned") {
+        const where = buildWhere();
+        const pinnedWhere: Prisma.EquipmentWhereInput = {
+          AND: [where, { pins: { some: { userId: ctx.user.id } } }],
+        };
+        const unpinnedWhere: Prisma.EquipmentWhereInput = {
+          AND: [where, { pins: { none: { userId: ctx.user.id } } }],
+        };
+
+        const [pinnedTotal, unpinnedTotal] = await Promise.all([
+          prisma.equipment.count({ where: pinnedWhere }),
+          prisma.equipment.count({ where: unpinnedWhere }),
+        ]);
+
+        const total = pinnedTotal + unpinnedTotal;
+        const skip = (input.page - 1) * input.pageSize;
+        const pinnedSkip = Math.min(skip, pinnedTotal);
+        const pinnedTake = Math.max(
+          0,
+          Math.min(input.pageSize, pinnedTotal - pinnedSkip),
+        );
+        const unpinnedSkip = Math.max(0, skip - pinnedTotal);
+        const unpinnedTake = Math.max(0, input.pageSize - pinnedTake);
+
+        const orderBy: Prisma.EquipmentOrderByWithRelationInput[] = [
+          { updatedAt: "desc" },
+          { id: "asc" },
+        ];
+
+        const [pinnedItems, unpinnedItems] = await Promise.all([
+          pinnedTake > 0
+            ? prisma.equipment.findMany({
+                where: pinnedWhere,
+                include: equipmentInclude,
+                orderBy,
+                skip: pinnedSkip,
+                take: pinnedTake,
+              })
+            : Promise.resolve([]),
+          unpinnedTake > 0
+            ? prisma.equipment.findMany({
+                where: unpinnedWhere,
+                include: equipmentInclude,
+                orderBy,
+                skip: unpinnedSkip,
+                take: unpinnedTake,
+              })
+            : Promise.resolve([]),
+        ]);
+
+        return {
+          items: [
+            ...pinnedItems.map((item) => ({ ...item, isPinned: true })),
+            ...unpinnedItems.map((item) => ({ ...item, isPinned: false })),
+          ],
+          total,
+          page: input.page,
+          pageSize: input.pageSize,
+          totalPages: Math.max(1, Math.ceil(total / input.pageSize)),
+        };
+      }
+
+      const result = await cached(
         `list:${input.onlyMine ? ctx.user.id : "all"}:${JSON.stringify(input)}`,
         async () => {
-          const and: Prisma.EquipmentWhereInput[] = [];
-
-          if (input.onlyMine) {
-            and.push({ createdById: ctx.user.id });
-          }
-
-          if (input.status) and.push({ status: input.status });
-
-          if (input.subcategoryId) {
-            and.push({ categoryId: input.subcategoryId });
-          } else if (input.categoryId) {
-            // The category itself or any direct subcategory, in one query
-            and.push({
-              OR: [
-                { categoryId: input.categoryId },
-                { category: { parentId: input.categoryId } },
-              ],
-            });
-          }
-
-          if (input.assignedToId === "unassigned") {
-            and.push({ assignedToId: null });
-          } else if (input.assignedToId) {
-            and.push({ assignedToId: input.assignedToId });
-          }
-
-          if (input.search) {
-            const contains = {
-              contains: input.search,
-              mode: "insensitive" as const,
-            };
-            and.push({
-              OR: [
-                { name: contains },
-                { description: contains },
-                { category: { name: contains } },
-                { category: { parent: { name: contains } } },
-                { assignedTo: { name: contains } },
-              ],
-            });
-          }
-
-          const where: Prisma.EquipmentWhereInput = { AND: and };
+          const where = buildWhere();
 
           const [items, total] = await Promise.all([
             prisma.equipment.findMany({
@@ -194,12 +283,19 @@ export const equipmentRouter = createTRPCRouter({
             totalPages: Math.max(1, Math.ceil(total / input.pageSize)),
           };
         },
-      ),
-    ),
+      );
+
+      // Attach per-user pin state outside the shared Redis cache (single batched query).
+      const itemsWithPins = await attachPinState(result.items, ctx.user.id);
+      return {
+        ...result,
+        items: itemsWithPins,
+      };
+    }),
 
   getById: protectedProcedure
     .input(equipmentIdSchema)
-    .query(async ({ input }) => {
+    .query(async ({ ctx, input }) => {
       const record = await prisma.equipment.findUnique({
         where: { id: input.id },
         include: equipmentInclude,
@@ -207,7 +303,107 @@ export const equipmentRouter = createTRPCRouter({
       if (!record) {
         throw new TRPCError({ code: "NOT_FOUND", message: "Equipment not found." });
       }
-      return record;
+      const [withPin] = await attachPinState([record], ctx.user.id);
+      return withPin!;
+    }),
+
+  pin: protectedProcedure
+    .input(equipmentPinSchema)
+    .mutation(async ({ ctx, input }) => {
+      const exists = await prisma.equipment.findUnique({
+        where: { id: input.equipmentId },
+        select: { id: true },
+      });
+      if (!exists) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Equipment not found.",
+        });
+      }
+
+      // Idempotent, concurrency-safe composite-key upsert; userId always from JWT context.
+      await prisma.equipmentPin.upsert({
+        where: {
+          userId_equipmentId: {
+            userId: ctx.user.id,
+            equipmentId: input.equipmentId,
+          },
+        },
+        create: {
+          userId: ctx.user.id,
+          equipmentId: input.equipmentId,
+        },
+        update: {},
+      });
+
+      return {
+        success: true,
+        equipmentId: input.equipmentId,
+        isPinned: true,
+      };
+    }),
+
+  unpin: protectedProcedure
+    .input(equipmentPinSchema)
+    .mutation(async ({ ctx, input }) => {
+      // Deletes only the authenticated user's pin; safe & idempotent when repeated.
+      await prisma.equipmentPin.deleteMany({
+        where: {
+          userId: ctx.user.id,
+          equipmentId: input.equipmentId,
+        },
+      });
+
+      return {
+        success: true,
+        equipmentId: input.equipmentId,
+        isPinned: false,
+      };
+    }),
+
+  getPinned: protectedProcedure
+    .input(listPinnedEquipmentSchema)
+    .query(async ({ ctx, input }) => {
+      const and: Prisma.EquipmentWhereInput[] = [
+        { pins: { some: { userId: ctx.user.id } } },
+      ];
+
+      if (input.search) {
+        const contains = {
+          contains: input.search,
+          mode: "insensitive" as const,
+        };
+        and.push({
+          OR: [
+            { name: contains },
+            { description: contains },
+            { category: { name: contains } },
+            { category: { parent: { name: contains } } },
+            { assignedTo: { name: contains } },
+          ],
+        });
+      }
+
+      const where: Prisma.EquipmentWhereInput = { AND: and };
+
+      const [items, total] = await Promise.all([
+        prisma.equipment.findMany({
+          where,
+          include: equipmentInclude,
+          orderBy: buildOrderBy(input.sortBy, input.sortOrder),
+          skip: (input.page - 1) * input.pageSize,
+          take: input.pageSize,
+        }),
+        prisma.equipment.count({ where }),
+      ]);
+
+      return {
+        items: items.map((item) => ({ ...item, isPinned: true })),
+        total,
+        page: input.page,
+        pageSize: input.pageSize,
+        totalPages: Math.max(1, Math.ceil(total / input.pageSize)),
+      };
     }),
 
   update: protectedProcedure
@@ -340,4 +536,96 @@ export const equipmentRouter = createTRPCRouter({
         };
       }),
     ),
+
+  getRecentPins: protectedProcedure.query(async ({ ctx }) => {
+    const pins = await prisma.equipmentPin.findMany({
+      where: { userId: ctx.user.id },
+      orderBy: { createdAt: "desc" },
+      take: 5,
+      select: {
+        equipment: {
+          select: {
+            id: true,
+            name: true,
+          },
+        },
+      },
+    });
+
+    return pins.map((pin) => ({
+      id: pin.equipment.id,
+      name: pin.equipment.name,
+    }));
+  }),
+
+  getMyAnalytics: protectedProcedure.query(async ({ ctx }) => {
+    const myItems = await prisma.equipment.findMany({
+      where: { createdById: ctx.user.id },
+      select: {
+        id: true,
+        status: true,
+        createdAt: true,
+        category: {
+          select: {
+            name: true,
+            parent: {
+              select: { name: true },
+            },
+          },
+        },
+      },
+    });
+
+    const statusOrder = [
+      { status: "AVAILABLE" as const, label: "Available" },
+      { status: "IN_USE" as const, label: "In Use" },
+      { status: "MAINTENANCE" as const, label: "Maintenance" },
+      { status: "RETIRED" as const, label: "Retired" },
+    ];
+
+    const byStatus = statusOrder.map((entry) => ({
+      ...entry,
+      count: myItems.filter((item) => item.status === entry.status).length,
+    }));
+
+    const categoryMap = new Map<string, number>();
+    for (const item of myItems) {
+      const topName = item.category.parent?.name ?? item.category.name;
+      categoryMap.set(topName, (categoryMap.get(topName) ?? 0) + 1);
+    }
+    const byCategory = Array.from(categoryMap.entries())
+      .map(([name, count]) => ({ name, count }))
+      .sort((a, b) => b.count - a.count);
+
+    // Build chronological last 6 months trend
+    const now = new Date();
+    const monthBuckets: { key: string; month: string; count: number }[] = [];
+    for (let i = 5; i >= 0; i -= 1) {
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+      const month = new Intl.DateTimeFormat("en-US", { month: "short" }).format(
+        d,
+      );
+      monthBuckets.push({ key, month, count: 0 });
+    }
+    const bucketByKey = new Map(monthBuckets.map((b) => [b.key, b]));
+    for (const item of myItems) {
+      const d = new Date(item.createdAt);
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+      const bucket = bucketByKey.get(key);
+      if (bucket) {
+        bucket.count += 1;
+      }
+    }
+
+    return {
+      total: myItems.length,
+      byStatus,
+      byCategory,
+      monthlyCreated: monthBuckets.map(({ month, count }) => ({
+        month,
+        count,
+      })),
+    };
+  }),
 });

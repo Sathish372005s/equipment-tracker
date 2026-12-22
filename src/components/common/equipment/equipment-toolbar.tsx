@@ -40,13 +40,8 @@ const SORT_OPTIONS: {
   label: string;
 }[] = [
   { value: "updatedAt:desc", label: "Recently updated" },
-  { value: "updatedAt:asc", label: "Oldest updated" },
-  { value: "createdAt:desc", label: "Newest created" },
-  { value: "createdAt:asc", label: "Oldest created" },
-  { value: "name:asc", label: "Name (A → Z)" },
-  { value: "name:desc", label: "Name (Z → A)" },
-  { value: "status:asc", label: "Status (A → Z)" },
-  { value: "status:desc", label: "Status (Z → A)" },
+  { value: "createdAt:desc", label: "Newly created" },
+  { value: "pinned:desc", label: "Pinned" },
 ];
 
 export const EquipmentToolbar = ({

@@ -5,7 +5,6 @@ import {
   flexRender,
   getCoreRowModel,
   useReactTable,
-  type RowSelectionState,
   type SortingState,
   type VisibilityState,
 } from "@tanstack/react-table";
@@ -64,6 +63,7 @@ interface EquipmentTableProps {
   onViewChange: (view: "table" | "board") => void;
   onPageChange: (nextPage: number) => void;
   onPageSizeChange: (nextPageSize: number) => void;
+  onTogglePin: (item: EquipmentListItem) => void;
   onView: (item: EquipmentListItem) => void;
   onEdit: (item: EquipmentListItem) => void;
   onDelete: (item: EquipmentListItem) => void;
@@ -88,23 +88,24 @@ export const EquipmentTable = ({
   onViewChange,
   onPageChange,
   onPageSizeChange,
+  onTogglePin,
   onView,
   onEdit,
   onDelete,
   onRetry,
 }: EquipmentTableProps) => {
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
-  const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
 
   const columns = useMemo(
     () =>
       createEquipmentColumns({
         currentUserId,
+        onTogglePin,
         onView,
         onEdit,
         onDelete,
       }),
-    [currentUserId, onView, onEdit, onDelete],
+    [currentUserId, onTogglePin, onView, onEdit, onDelete],
   );
 
   const sorting: SortingState = useMemo(
@@ -120,19 +121,16 @@ export const EquipmentTable = ({
     manualPagination: true,
     manualSorting: true,
     manualFiltering: true,
-    enableRowSelection: true,
     getRowId: (row) => row.id,
     state: {
       sorting,
       columnVisibility,
-      rowSelection,
       pagination: {
         pageIndex: Math.max(0, page - 1),
         pageSize,
       },
     },
     onColumnVisibilityChange: setColumnVisibility,
-    onRowSelectionChange: setRowSelection,
     onSortingChange: (updater) => {
       const next = typeof updater === "function" ? updater(sorting) : updater;
       const first = next[0];
@@ -148,7 +146,6 @@ export const EquipmentTable = ({
     getCoreRowModel: getCoreRowModel(),
   });
 
-  const selectedCount = Object.values(rowSelection).filter(Boolean).length;
   const startRow = total === 0 ? 0 : (page - 1) * pageSize + 1;
   const endRow = Math.min(page * pageSize, total);
 
@@ -157,15 +154,11 @@ export const EquipmentTable = ({
       <EquipmentToolbar
         filters={filters}
         onFiltersChange={onFiltersChange}
-        onResetFilters={() => {
-          setRowSelection({});
-          onResetFilters();
-        }}
+        onResetFilters={onResetFilters}
         categories={categories}
         employees={employees}
         view="table"
         onViewChange={onViewChange}
-        selectedCount={selectedCount}
       />
 
       {errorMessage ? (
@@ -216,10 +209,7 @@ export const EquipmentTable = ({
                 ))
               ) : table.getRowModel().rows.length > 0 ? (
                 table.getRowModel().rows.map((row) => (
-                  <TableRow
-                    key={row.id}
-                    data-state={row.getIsSelected() ? "selected" : undefined}
-                  >
+                  <TableRow key={row.id}>
                     {row.getVisibleCells().map((cell) => (
                       <TableCell key={cell.id}>
                         {flexRender(
@@ -266,10 +256,7 @@ export const EquipmentTable = ({
             <span className="text-xs text-muted-foreground">Rows per page</span>
             <Select
               value={String(pageSize)}
-              onValueChange={(value) => {
-                setRowSelection({});
-                onPageSizeChange(Number(value));
-              }}
+              onValueChange={(value) => onPageSizeChange(Number(value))}
             >
               <SelectTrigger className="h-8 w-[72px]">
                 <SelectValue />
@@ -293,10 +280,7 @@ export const EquipmentTable = ({
               size="icon"
               className="size-8"
               disabled={page <= 1 || isLoading}
-              onClick={() => {
-                setRowSelection({});
-                onPageChange(1);
-              }}
+              onClick={() => onPageChange(1)}
               aria-label="First page"
             >
               <ChevronsLeft className="size-4" />
@@ -306,10 +290,7 @@ export const EquipmentTable = ({
               size="icon"
               className="size-8"
               disabled={page <= 1 || isLoading}
-              onClick={() => {
-                setRowSelection({});
-                onPageChange(page - 1);
-              }}
+              onClick={() => onPageChange(page - 1)}
               aria-label="Previous page"
             >
               <ChevronLeft className="size-4" />
@@ -319,10 +300,7 @@ export const EquipmentTable = ({
               size="icon"
               className="size-8"
               disabled={page >= totalPages || isLoading}
-              onClick={() => {
-                setRowSelection({});
-                onPageChange(page + 1);
-              }}
+              onClick={() => onPageChange(page + 1)}
               aria-label="Next page"
             >
               <ChevronRight className="size-4" />
@@ -332,10 +310,7 @@ export const EquipmentTable = ({
               size="icon"
               className="size-8"
               disabled={page >= totalPages || isLoading}
-              onClick={() => {
-                setRowSelection({});
-                onPageChange(totalPages);
-              }}
+              onClick={() => onPageChange(totalPages)}
               aria-label="Last page"
             >
               <ChevronsRight className="size-4" />

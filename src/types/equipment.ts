@@ -52,6 +52,7 @@ export interface EquipmentListItem {
   createdBy: EquipmentEmployeeSummary;
   createdAt: Date;
   updatedAt: Date;
+  isPinned: boolean;
 }
 
 export interface EquipmentStats {
@@ -70,7 +71,12 @@ export interface PaginatedEquipmentResult {
   totalPages: number;
 }
 
-export type EquipmentSortBy = "name" | "createdAt" | "updatedAt" | "status";
+export type EquipmentSortBy =
+  | "name"
+  | "createdAt"
+  | "updatedAt"
+  | "status"
+  | "pinned";
 export type SortOrder = "asc" | "desc";
 
 export interface EquipmentSocketPayload {

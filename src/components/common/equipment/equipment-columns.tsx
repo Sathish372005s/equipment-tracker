@@ -8,6 +8,7 @@ import {
   Eye,
   MoreHorizontal,
   Pencil,
+  Pin,
   SlidersHorizontal,
   Trash2,
   UserRound,
@@ -19,7 +20,6 @@ import {
 } from "@/components/common/equipment/equipment-constants";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -29,6 +29,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { cn } from "@/lib/utils";
 import type { EquipmentListItem } from "@/types/equipment";
 
 const COLUMN_LABELS: Record<string, string> = {
@@ -42,6 +43,7 @@ const COLUMN_LABELS: Record<string, string> = {
 
 interface ColumnHandlers {
   currentUserId: string;
+  onTogglePin: (item: EquipmentListItem) => void;
   onView: (item: EquipmentListItem) => void;
   onEdit: (item: EquipmentListItem) => void;
   onDelete: (item: EquipmentListItem) => void;
@@ -78,28 +80,6 @@ export const createEquipmentColumns = (
   handlers: ColumnHandlers,
 ): ColumnDef<EquipmentListItem>[] => [
   {
-    id: "select",
-    enableSorting: false,
-    enableHiding: false,
-    header: ({ table }) => (
-      <Checkbox
-        checked={
-          table.getIsAllPageRowsSelected() ||
-          (table.getIsSomePageRowsSelected() && "indeterminate")
-        }
-        onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
-        aria-label="Select all rows on current page"
-      />
-    ),
-    cell: ({ row }) => (
-      <Checkbox
-        checked={row.getIsSelected()}
-        onCheckedChange={(value) => row.toggleSelected(!!value)}
-        aria-label={`Select ${row.original.name}`}
-      />
-    ),
-  },
-  {
     accessorKey: "name",
     enableSorting: true,
     header: ({ column }) => (
@@ -109,22 +89,46 @@ export const createEquipmentColumns = (
         onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
       />
     ),
-    cell: ({ row }) => (
-      <div className="min-w-[200px] max-w-[300px] space-y-0.5">
-        <button
-          type="button"
-          onClick={() => handlers.onView(row.original)}
-          className="text-left font-medium text-foreground hover:underline cursor-pointer"
-        >
-          {row.original.name}
-        </button>
-        {row.original.description && (
-          <p className="line-clamp-1 text-xs text-muted-foreground">
-            {row.original.description}
-          </p>
-        )}
-      </div>
-    ),
+    cell: ({ row }) => {
+      const item = row.original;
+      return (
+        <div className="flex min-w-[210px] max-w-[320px] items-start gap-2">
+          <button
+            type="button"
+            onClick={(event) => {
+              event.stopPropagation();
+              handlers.onTogglePin(item);
+            }}
+            aria-label={item.isPinned ? `Unpin ${item.name}` : `Pin ${item.name}`}
+            aria-pressed={item.isPinned}
+            title={item.isPinned ? "Unpin equipment" : "Pin equipment"}
+            className={cn(
+              "mt-0.5 shrink-0 rounded p-0.5 transition-colors hover:bg-accent cursor-pointer",
+              item.isPinned
+                ? "text-primary"
+                : "text-muted-foreground/60 hover:text-primary",
+            )}
+          >
+            <Pin className={cn("size-3.5", item.isPinned && "fill-current")} />
+          </button>
+
+          <div className="min-w-0 space-y-0.5">
+            <button
+              type="button"
+              onClick={() => handlers.onView(item)}
+              className="text-left font-medium text-foreground hover:underline cursor-pointer"
+            >
+              {item.name}
+            </button>
+            {item.description && (
+              <p className="line-clamp-1 text-xs text-muted-foreground">
+                {item.description}
+              </p>
+            )}
+          </div>
+        </div>
+      );
+    },
   },
   {
     id: "category",

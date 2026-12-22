@@ -1,8 +1,52 @@
+# Local demo setup: app + PostgreSQL + a test mailbox. No .env file needed.
+# Run:  docker compose up --build
+# App:  http://localhost:3000     Emails (OTP codes): http://localhost:8025
+# The passwords and secrets below are for local use only. Never use them in production.
 services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: equipment
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d equipment"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  mail:
+    image: axllent/mailpit
+    ports:
+      - "8025:8025"
+    environment:
+      MP_SMTP_AUTH_ACCEPT_ANY: 1
+      MP_SMTP_AUTH_ALLOW_INSECURE: 1
+
   app:
     build: .
     ports:
       - "3000:3000"
-    env_file:
-      - .env
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/equipment
+      JWT_ACCESS_SECRET: local-demo-access-secret-change-me-0123456789
+      JWT_REFRESH_SECRET: local-demo-refresh-secret-change-me-0123456789
+      SMTP_HOST: mail
+      SMTP_PORT: 1025
+      SMTP_USER: demo
+      SMTP_PASSWORD: demo
+      SMTP_FROM: EyeROV Tracker <no-reply@example.com>
+      APP_URL: http://localhost:3000
+    # Creates the tables on startup, then starts the server
+    command: sh -c "npx prisma db push && npm start"
+    depends_on:
+      db:
+        condition: service_healthy
+      mail:
+        condition: service_started
     restart: unless-stopped
+
+volumes:
+  db-data:
