@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import find from "lodash/find";
 import isEmpty from "lodash/isEmpty";
 import { AlertCircle, Loader2 } from "lucide-react";
+import { CategoryCombobox } from "@/components/common/equipment/category-combobox";
 import { STATUS_META } from "@/components/common/equipment/equipment-constants";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -166,28 +167,22 @@ export const EquipmentForm = ({
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
           <Label htmlFor="equipment-category">Category</Label>
-          <Select
+          <CategoryCombobox
+            id="equipment-category"
             value={parentCategoryId}
-            onValueChange={(value) => {
+            options={categories.map((category) => ({
+              id: category.id,
+              name: category.name,
+            }))}
+            placeholder="Select category"
+            searchPlaceholder="Search or create category..."
+            disabled={isSubmitting}
+            invalid={!isEmpty(fieldErrors.categoryId)}
+            onChange={(value) => {
               setParentCategoryId(value);
               setSubcategoryId("NONE");
             }}
-            disabled={isSubmitting}
-          >
-            <SelectTrigger
-              id="equipment-category"
-              aria-invalid={!isEmpty(fieldErrors.categoryId)}
-            >
-              <SelectValue placeholder="Select category" />
-            </SelectTrigger>
-            <SelectContent>
-              {categories.map((category) => (
-                <SelectItem key={category.id} value={category.id}>
-                  {category.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          />
           {fieldErrors.categoryId && (
             <p className="text-xs text-destructive">{fieldErrors.categoryId}</p>
           )}
@@ -195,29 +190,25 @@ export const EquipmentForm = ({
 
         <div className="space-y-2">
           <Label htmlFor="equipment-subcategory">Subcategory</Label>
-          <Select
+          <CategoryCombobox
+            id="equipment-subcategory"
             value={subcategoryId}
-            onValueChange={setSubcategoryId}
-            disabled={isSubmitting || isEmpty(availableSubcategories)}
-          >
-            <SelectTrigger id="equipment-subcategory">
-              <SelectValue
-                placeholder={
-                  isEmpty(availableSubcategories)
-                    ? "No subcategories"
-                    : "Optional subcategory"
-                }
-              />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="NONE">Use parent category</SelectItem>
-              {availableSubcategories.map((sub) => (
-                <SelectItem key={sub.id} value={sub.id}>
-                  {sub.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+            options={availableSubcategories.map((sub) => ({
+              id: sub.id,
+              name: sub.name,
+            }))}
+            placeholder={
+              !parentCategoryId
+                ? "Select category first"
+                : "Optional subcategory"
+            }
+            searchPlaceholder="Search or create subcategory..."
+            parentId={parentCategoryId || null}
+            allowNoneOption
+            noneLabel="Use parent category"
+            disabled={isSubmitting || isEmpty(parentCategoryId)}
+            onChange={setSubcategoryId}
+          />
         </div>
       </div>
 
@@ -289,4 +280,3 @@ export const EquipmentForm = ({
     </form>
   );
 };
-
