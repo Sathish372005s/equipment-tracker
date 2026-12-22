@@ -1,6 +1,7 @@
 import { TRPCError } from "@trpc/server";
 import trim from "lodash/trim";
 import { z } from "zod";
+import { bumpCache, cached } from "@/lib/cache";
 import { prisma } from "@/lib/prisma";
 import { createTRPCRouter, protectedProcedure } from "@/server/api/trpc";
 import type { EquipmentCategoryItem } from "@/types/equipment";
@@ -23,51 +24,52 @@ const createCategorySchema = z.object({
 
 export const categoryRouter = createTRPCRouter({
   getAll: protectedProcedure.query(
-    async (): Promise<EquipmentCategoryItem[]> => {
-      const categories = await prisma.equipmentCategory.findMany({
-        where: { parentId: null },
-        orderBy: { name: "asc" },
-        include: {
-          parent: {
-            select: {
-              id: true,
-              name: true,
+    (): Promise<EquipmentCategoryItem[]> =>
+      cached("categories", async () => {
+        const categories = await prisma.equipmentCategory.findMany({
+          where: { parentId: null },
+          orderBy: { name: "asc" },
+          include: {
+            parent: {
+              select: {
+                id: true,
+                name: true,
+              },
             },
-          },
-          children: {
-            orderBy: { name: "asc" },
-            include: {
-              _count: {
-                select: {
-                  equipment: true,
+            children: {
+              orderBy: { name: "asc" },
+              include: {
+                _count: {
+                  select: {
+                    equipment: true,
+                  },
                 },
               },
             },
-          },
-          _count: {
-            select: {
-              equipment: true,
+            _count: {
+              select: {
+                equipment: true,
+              },
             },
           },
-        },
-      });
+        });
 
-      return categories.map((category) => ({
-        id: category.id,
-        name: category.name,
-        description: category.description,
-        parentId: category.parentId,
-        parent: category.parent,
-        equipmentCount: category._count.equipment,
-        children: category.children.map((child) => ({
-          id: child.id,
-          name: child.name,
-          description: child.description,
-          parentId: child.parentId,
-          equipmentCount: child._count.equipment,
-        })),
-      }));
-    },
+        return categories.map((category) => ({
+          id: category.id,
+          name: category.name,
+          description: category.description,
+          parentId: category.parentId,
+          parent: category.parent,
+          equipmentCount: category._count.equipment,
+          children: category.children.map((child) => ({
+            id: child.id,
+            name: child.name,
+            description: child.description,
+            parentId: child.parentId,
+            equipmentCount: child._count.equipment,
+          })),
+        }));
+      }),
   ),
 
   create: protectedProcedure
@@ -75,7 +77,7 @@ export const categoryRouter = createTRPCRouter({
     .mutation(async ({ input }) => {
       const normalizedParentId = input.parentId ?? null;
 
-      return prisma.$transaction(async (tx) => {
+      const created = await prisma.$transaction(async (tx) => {
         if (normalizedParentId) {
           const parent = await tx.equipmentCategory.findUnique({
             where: { id: normalizedParentId },
@@ -135,6 +137,9 @@ export const categoryRouter = createTRPCRouter({
           },
         });
       });
+
+      await bumpCache();
+      return created;
     }),
 });
 
