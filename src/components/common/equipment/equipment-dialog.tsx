@@ -22,13 +22,6 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { Separator } from "@/components/ui/separator";
 import {
   Sheet,
@@ -66,89 +59,68 @@ export const EquipmentFormDialog = ({
   onOpenChange: (open: boolean) => void;
   onSubmit: (values: EquipmentFormSubmitValues) => void;
 }) => {
-  if (mode === "edit") {
-    return (
-      <Sheet open={open} onOpenChange={onOpenChange}>
-        <SheetContent side="right">
-          <SheetHeader>
-            <div className="flex flex-wrap items-center gap-2 pr-6">
-              <SheetTitle>Edit Equipment</SheetTitle>
-              {item && (
-                <Badge className={STATUS_META[item.status].badgeClass}>
-                  <span
-                    className={`size-1.5 rounded-full ${STATUS_META[item.status].dotClass}`}
-                  />
-                  {STATUS_META[item.status].label}
-                </Badge>
-              )}
-            </div>
-            <SheetDescription>
-              Update equipment details, category, status, or assigned employee.
-            </SheetDescription>
-          </SheetHeader>
-
-          <SheetBody className="space-y-5">
-            <EquipmentForm
-              key={`edit-${item?.id ?? "none"}`}
-              mode="edit"
-              initialValues={item}
-              categories={categories}
-              employees={employees}
-              isSubmitting={isSubmitting}
-              serverError={serverError}
-              onSubmit={onSubmit}
-              onCancel={() => onOpenChange(false)}
-            />
-
-            {item && (
-              <>
-                <Separator />
-                <dl className="grid gap-3 text-xs sm:grid-cols-2">
-                  <div className="space-y-1">
-                    <dt className="text-muted-foreground">Created by</dt>
-                    <dd className="font-medium text-foreground">
-                      {item.createdBy.name}
-                    </dd>
-                  </div>
-                  <div className="space-y-1">
-                    <dt className="text-muted-foreground">Timestamps</dt>
-                    <dd className="space-y-0.5 text-muted-foreground">
-                      <p>Created: {formatDateTime(item.createdAt)}</p>
-                      <p>Updated: {formatDateTime(item.updatedAt)}</p>
-                    </dd>
-                  </div>
-                </dl>
-              </>
-            )}
-          </SheetBody>
-        </SheetContent>
-      </Sheet>
-    );
-  }
+  const isEdit = mode === "edit";
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-xl">
-        <DialogHeader>
-          <DialogTitle>Add Equipment</DialogTitle>
-          <DialogDescription>
-            Register a company-owned asset and optionally assign a responsible
-            employee.
-          </DialogDescription>
-        </DialogHeader>
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent side="right">
+        <SheetHeader>
+          <div className="flex flex-wrap items-center gap-2 pr-6">
+            <SheetTitle>
+              {isEdit ? "Edit Equipment" : "Add Equipment"}
+            </SheetTitle>
+            {isEdit && item && (
+              <Badge className={STATUS_META[item.status].badgeClass}>
+                <span
+                  className={`size-1.5 rounded-full ${STATUS_META[item.status].dotClass}`}
+                />
+                {STATUS_META[item.status].label}
+              </Badge>
+            )}
+          </div>
+          <SheetDescription>
+            {isEdit
+              ? "Update equipment details, category, status, or assigned employee."
+              : "Register a company-owned asset and optionally assign a responsible employee."}
+          </SheetDescription>
+        </SheetHeader>
 
-        <EquipmentForm
-          key="create-new"
-          mode="create"
-          categories={categories}
-          employees={employees}
-          isSubmitting={isSubmitting}
-          serverError={serverError}
-          onSubmit={onSubmit}
-          onCancel={() => onOpenChange(false)}
-        />
-      </DialogContent>
-    </Dialog>
+        <SheetBody className="space-y-5">
+          <EquipmentForm
+            key={isEdit ? `edit-${item?.id ?? "none"}` : "create-new"}
+            mode={mode}
+            initialValues={isEdit ? item : undefined}
+            categories={categories}
+            employees={employees}
+            isSubmitting={isSubmitting}
+            serverError={serverError}
+            onSubmit={onSubmit}
+            onCancel={() => onOpenChange(false)}
+          />
+
+          {isEdit && item && (
+            <>
+              <Separator />
+              <dl className="grid gap-3 text-xs sm:grid-cols-2">
+                <div className="space-y-1">
+                  <dt className="text-muted-foreground">Created by</dt>
+                  <dd className="font-medium text-foreground">
+                    {item.createdBy.name}
+                  </dd>
+                </div>
+                <div className="space-y-1">
+                  <dt className="text-muted-foreground">Timestamps</dt>
+                  <dd className="space-y-0.5 text-muted-foreground">
+                    <p>Created: {formatDateTime(item.createdAt)}</p>
+                    <p>Updated: {formatDateTime(item.updatedAt)}</p>
+                  </dd>
+                </div>
+              </dl>
+            </>
+          )}
+        </SheetBody>
+      </SheetContent>
+    </Sheet>
   );
 };
 

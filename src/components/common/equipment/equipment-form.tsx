@@ -134,7 +134,9 @@ export const EquipmentForm = ({
       )}
 
       <div className="space-y-2">
-        <Label htmlFor="equipment-name">Equipment name</Label>
+        <Label htmlFor="equipment-name">
+          Equipment name <span className="text-destructive">*</span>
+        </Label>
         <Input
           id="equipment-name"
           placeholder="e.g., Digital Pressure Gauge DP-500"
@@ -166,7 +168,9 @@ export const EquipmentForm = ({
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
-          <Label htmlFor="equipment-category">Category</Label>
+          <Label htmlFor="equipment-category">
+            Category <span className="text-destructive">*</span>
+          </Label>
           <CategoryCombobox
             id="equipment-category"
             value={parentCategoryId}
