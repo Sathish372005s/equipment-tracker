@@ -1,0 +1,93 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum EquipmentStatus {
+  AVAILABLE
+  IN_USE
+  MAINTENANCE
+  RETIRED
+}
+
+model User {
+  id                String         @id @default(uuid()) @db.Uuid
+  name              String
+  email             String         @unique
+  passwordHash      String
+  emailVerified     Boolean        @default(false)
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+  refreshTokens     RefreshToken[]
+  assignedEquipment Equipment[]    @relation("EquipmentAssignedTo")
+  createdEquipment  Equipment[]    @relation("EquipmentCreatedBy")
+
+  @@index([email])
+}
+
+model VerificationOTP {
+  id        String   @id @default(uuid()) @db.Uuid
+  email     String
+  otpHash   String
+  expiresAt DateTime
+  attempts  Int      @default(0)
+  verified  Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([email, createdAt])
+  @@index([email, verified])
+}
+
+model RefreshToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  tokenHash String    @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+  familyId  String    @db.Uuid
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([familyId])
+}
+
+model EquipmentCategory {
+  id          String              @id @default(uuid()) @db.Uuid
+  name        String
+  description String?
+  parentId    String?             @db.Uuid
+  parent      EquipmentCategory?  @relation("CategoryHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
+  children    EquipmentCategory[] @relation("CategoryHierarchy")
+  equipment   Equipment[]
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+
+  @@index([parentId])
+  @@index([name])
+}
+
+model Equipment {
+  id           String            @id @default(uuid()) @db.Uuid
+  name         String
+  description  String?
+  status       EquipmentStatus   @default(AVAILABLE)
+  categoryId   String            @db.Uuid
+  category     EquipmentCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  assignedToId String?           @db.Uuid
+  assignedTo   User?             @relation("EquipmentAssignedTo", fields: [assignedToId], references: [id], onDelete: SetNull)
+  createdById  String            @db.Uuid
+  createdBy    User              @relation("EquipmentCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+
+  @@index([status])
+  @@index([categoryId])
+  @@index([assignedToId])
+  @@index([createdById])
+  @@index([createdAt])
+  @@index([name])
+}
