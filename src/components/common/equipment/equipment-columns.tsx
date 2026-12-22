@@ -41,6 +41,7 @@ const COLUMN_LABELS: Record<string, string> = {
 };
 
 interface ColumnHandlers {
+  currentUserId: string;
   onView: (item: EquipmentListItem) => void;
   onEdit: (item: EquipmentListItem) => void;
   onDelete: (item: EquipmentListItem) => void;
@@ -253,41 +254,51 @@ export const createEquipmentColumns = (
         </DropdownMenu>
       </div>
     ),
-    cell: ({ row }) => (
-      <div className="flex justify-end">
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="size-8"
-              aria-label={`Actions for ${row.original.name}`}
-            >
-              <MoreHorizontal className="size-4" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuLabel>Actions</DropdownMenuLabel>
-            <DropdownMenuItem onClick={() => handlers.onView(row.original)}>
-              <Eye />
-              <span>View details</span>
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => handlers.onEdit(row.original)}>
-              <Pencil />
-              <span>Edit</span>
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem
-              variant="destructive"
-              onClick={() => handlers.onDelete(row.original)}
-            >
-              <Trash2 />
-              <span>Delete</span>
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
-    ),
+    cell: ({ row }) => {
+      const canModify = row.original.createdById === handlers.currentUserId;
+
+      return (
+        <div className="flex justify-end">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="size-8"
+                aria-label={`Actions for ${row.original.name}`}
+              >
+                <MoreHorizontal className="size-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuLabel>Actions</DropdownMenuLabel>
+              <DropdownMenuItem onClick={() => handlers.onView(row.original)}>
+                <Eye />
+                <span>View details</span>
+              </DropdownMenuItem>
+              {canModify && (
+                <>
+                  <DropdownMenuItem
+                    onClick={() => handlers.onEdit(row.original)}
+                  >
+                    <Pencil />
+                    <span>Edit</span>
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    variant="destructive"
+                    onClick={() => handlers.onDelete(row.original)}
+                  >
+                    <Trash2 />
+                    <span>Delete</span>
+                  </DropdownMenuItem>
+                </>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      );
+    },
   },
 ];
 

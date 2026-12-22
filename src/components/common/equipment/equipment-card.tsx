@@ -31,6 +31,7 @@ import type { EquipmentListItem } from "@/types/equipment";
 
 interface EquipmentCardProps {
   item: EquipmentListItem;
+  canModify?: boolean;
   isOverlay?: boolean;
   isUpdating?: boolean;
   onView?: (item: EquipmentListItem) => void;
@@ -40,6 +41,7 @@ interface EquipmentCardProps {
 
 const EquipmentCardComponent = ({
   item,
+  canModify = true,
   isOverlay = false,
   isUpdating = false,
   onView,
@@ -54,7 +56,7 @@ const EquipmentCardComponent = ({
         status: item.status,
         item,
       },
-      disabled: isOverlay || isUpdating,
+      disabled: isOverlay || isUpdating || !canModify,
     });
 
   const style = isOverlay
@@ -115,13 +117,13 @@ const EquipmentCardComponent = ({
                     <span>View details</span>
                   </DropdownMenuItem>
                 )}
-                {onEdit && (
+                {canModify && onEdit && (
                   <DropdownMenuItem onClick={() => onEdit(item)}>
                     <Pencil />
                     <span>Edit</span>
                   </DropdownMenuItem>
                 )}
-                {onDelete && (
+                {canModify && onDelete && (
                   <>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem
@@ -149,15 +151,17 @@ const EquipmentCardComponent = ({
           {item.name}
         </button>
 
-        <button
-          type="button"
-          className="mt-0.5 shrink-0 cursor-grab rounded p-0.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground active:cursor-grabbing"
-          aria-label={`Drag ${item.name}`}
-          {...attributes}
-          {...listeners}
-        >
-          <GripVertical className="size-4" />
-        </button>
+        {canModify && (
+          <button
+            type="button"
+            className="mt-0.5 shrink-0 cursor-grab rounded p-0.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground active:cursor-grabbing"
+            aria-label={`Drag ${item.name}`}
+            {...attributes}
+            {...listeners}
+          >
+            <GripVertical className="size-4" />
+          </button>
+        )}
       </div>
 
       {/* Subtitle (description or category context) */}

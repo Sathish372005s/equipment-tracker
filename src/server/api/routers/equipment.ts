@@ -3,6 +3,7 @@ import { TRPCError } from "@trpc/server";
 import {
   createEquipmentSchema,
   equipmentIdSchema,
+  equipmentStatsInputSchema,
   listEquipmentSchema,
   updateEquipmentSchema,
 } from "@/lib/equipment/validation";
@@ -73,13 +74,19 @@ const ensureAssigneeExists = async (assignedToId: string | null | undefined) => 
   }
 };
 
-const ensureEquipmentExists = async (id: string) => {
+const ensureEquipmentOwner = async (id: string, userId: string) => {
   const existing = await prisma.equipment.findUnique({
     where: { id },
-    select: { id: true },
+    select: { id: true, createdById: true },
   });
   if (!existing) {
     throw new TRPCError({ code: "NOT_FOUND", message: "Equipment not found." });
+  }
+  if (existing.createdById !== userId) {
+    throw new TRPCError({
+      code: "FORBIDDEN",
+      message: "You can only modify equipment that you created.",
+    });
   }
 };
 
@@ -117,8 +124,12 @@ export const equipmentRouter = createTRPCRouter({
 
   getAll: protectedProcedure
     .input(listEquipmentSchema)
-    .query(async ({ input }) => {
+    .query(async ({ ctx, input }) => {
       const and: Prisma.EquipmentWhereInput[] = [];
+
+      if (input.onlyMine) {
+        and.push({ createdById: ctx.user.id });
+      }
 
       if (input.status) and.push({ status: input.status });
 
@@ -191,7 +202,7 @@ export const equipmentRouter = createTRPCRouter({
   update: protectedProcedure
     .input(updateEquipmentSchema)
     .mutation(async ({ ctx, input }) => {
-      await ensureEquipmentExists(input.id);
+      await ensureEquipmentOwner(input.id, ctx.user.id);
       if (input.categoryId !== undefined) {
         await ensureCategoryExists(input.categoryId);
       }
@@ -226,7 +237,7 @@ export const equipmentRouter = createTRPCRouter({
   delete: protectedProcedure
     .input(equipmentIdSchema)
     .mutation(async ({ ctx, input }) => {
-      await ensureEquipmentExists(input.id);
+      await ensureEquipmentOwner(input.id, ctx.user.id);
       const deleted = await prisma.equipment.delete({ where: { id: input.id } });
 
       emitEquipmentEvent("equipment:deleted", {
@@ -285,21 +296,28 @@ export const equipmentRouter = createTRPCRouter({
     }),
   ),
 
-  getStats: protectedProcedure.query(async (): Promise<EquipmentStats> => {
-    const grouped = await prisma.equipment.groupBy({
-      by: ["status"],
-      _count: { _all: true },
-    });
+  getStats: protectedProcedure
+    .input(equipmentStatsInputSchema)
+    .query(async ({ ctx, input }): Promise<EquipmentStats> => {
+      const where: Prisma.EquipmentWhereInput = input?.onlyMine
+        ? { createdById: ctx.user.id }
+        : {};
 
-    const count = (status: string) =>
-      grouped.find((row) => row.status === status)?._count._all ?? 0;
+      const grouped = await prisma.equipment.groupBy({
+        by: ["status"],
+        where,
+        _count: { _all: true },
+      });
 
-    return {
-      total: grouped.reduce((sum, row) => sum + row._count._all, 0),
-      available: count("AVAILABLE"),
-      inUse: count("IN_USE"),
-      maintenance: count("MAINTENANCE"),
-      retired: count("RETIRED"),
-    };
-  }),
+      const count = (status: string) =>
+        grouped.find((row) => row.status === status)?._count._all ?? 0;
+
+      return {
+        total: grouped.reduce((sum, row) => sum + row._count._all, 0),
+        available: count("AVAILABLE"),
+        inUse: count("IN_USE"),
+        maintenance: count("MAINTENANCE"),
+        retired: count("RETIRED"),
+      };
+    }),
 });

@@ -154,11 +154,13 @@ export const EquipmentFormDialog = ({
 
 export const EquipmentDetailDialog = ({
   item,
+  canModify,
   open,
   onOpenChange,
   onEdit,
 }: {
   item: EquipmentListItem | null;
+  canModify: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onEdit: (item: EquipmentListItem) => void;
@@ -260,14 +262,16 @@ export const EquipmentDetailDialog = ({
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Close
           </Button>
-          <Button
-            onClick={() => {
-              onOpenChange(false);
-              onEdit(item);
-            }}
-          >
-            Edit Equipment
-          </Button>
+          {canModify && (
+            <Button
+              onClick={() => {
+                onOpenChange(false);
+                onEdit(item);
+              }}
+            >
+              Edit Equipment
+            </Button>
+          )}
         </SheetFooter>
       </SheetContent>
     </Sheet>

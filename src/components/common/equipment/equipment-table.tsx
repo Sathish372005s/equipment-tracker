@@ -47,6 +47,7 @@ import type {
 } from "@/types/equipment";
 
 interface EquipmentTableProps {
+  currentUserId: string;
   data: EquipmentListItem[];
   total: number;
   page: number;
@@ -70,6 +71,7 @@ interface EquipmentTableProps {
 }
 
 export const EquipmentTable = ({
+  currentUserId,
   data,
   total,
   page,
@@ -97,11 +99,12 @@ export const EquipmentTable = ({
   const columns = useMemo(
     () =>
       createEquipmentColumns({
+        currentUserId,
         onView,
         onEdit,
         onDelete,
       }),
-    [onView, onEdit, onDelete],
+    [currentUserId, onView, onEdit, onDelete],
   );
 
   const sorting: SortingState = useMemo(

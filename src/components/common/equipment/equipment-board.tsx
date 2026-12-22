@@ -35,6 +35,7 @@ import {
 } from "@/types/equipment";
 
 interface EquipmentBoardProps {
+  currentUserId: string;
   items: EquipmentListItem[];
   isLoading: boolean;
   errorMessage: string | null;
@@ -54,6 +55,7 @@ interface EquipmentBoardProps {
 
 const BoardColumn = memo(
   ({
+    currentUserId,
     status,
     items,
     updatingId,
@@ -62,6 +64,7 @@ const BoardColumn = memo(
     onEdit,
     onDelete,
   }: {
+    currentUserId: string;
     status: EquipmentStatusType;
     items: EquipmentListItem[];
     updatingId: string | null;
@@ -85,6 +88,7 @@ const BoardColumn = memo(
         <div className="pb-2.5 pr-1">
           <EquipmentCard
             item={item}
+            canModify={item.createdById === currentUserId}
             isUpdating={updatingId === item.id}
             onView={onView}
             onEdit={onEdit}
@@ -92,7 +96,7 @@ const BoardColumn = memo(
           />
         </div>
       ),
-      [updatingId, onView, onEdit, onDelete],
+      [currentUserId, updatingId, onView, onEdit, onDelete],
     );
 
     return (
@@ -149,6 +153,7 @@ const BoardColumn = memo(
 BoardColumn.displayName = "BoardColumn";
 
 export const EquipmentBoard = ({
+  currentUserId,
   items,
   isLoading,
   errorMessage,
@@ -206,7 +211,7 @@ export const EquipmentBoard = ({
     setActiveId(null);
     const draggedId = String(event.active.id);
     const draggedItem = find(items, { id: draggedId });
-    if (!draggedItem) {
+    if (!draggedItem || draggedItem.createdById !== currentUserId) {
       return;
     }
 
@@ -253,6 +258,7 @@ export const EquipmentBoard = ({
             {EQUIPMENT_STATUS_VALUES.map((status) => (
               <BoardColumn
                 key={status}
+                currentUserId={currentUserId}
                 status={status}
                 items={grouped[status] ?? []}
                 updatingId={updatingId}

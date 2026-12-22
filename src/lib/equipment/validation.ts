@@ -81,9 +81,16 @@ export const listEquipmentSchema = z.object({
   assignedToId: z
     .union([z.uuid(), z.literal("unassigned")])
     .optional(),
+  onlyMine: z.boolean().optional(),
   sortBy: equipmentSortBySchema.default("updatedAt"),
   sortOrder: sortOrderSchema.default("desc"),
 });
+
+export const equipmentStatsInputSchema = z
+  .object({
+    onlyMine: z.boolean().optional(),
+  })
+  .optional();
 
 export type CreateEquipmentInput = z.infer<typeof createEquipmentSchema>;
 export type UpdateEquipmentInput = z.infer<typeof updateEquipmentSchema>;

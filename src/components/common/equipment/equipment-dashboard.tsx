@@ -68,6 +68,7 @@ const SocketStatusBadge = ({ status }: { status: SocketConnectionStatus }) => {
 };
 
 export const EquipmentDashboard = ({ user }: { user: AuthUser }) => {
+  const [scope, setScope] = useState<"all" | "mine">("all");
   const [view, setView] = useState<"table" | "board">("table");
   const [filters, setFilters] = useState<EquipmentFilterState>(
     DEFAULT_EQUIPMENT_FILTERS,
@@ -105,6 +106,7 @@ export const EquipmentDashboard = ({ user }: { user: AuthUser }) => {
         filters.subcategoryId === "ALL" ? undefined : filters.subcategoryId,
       assignedToId:
         filters.assignedToId === "ALL" ? undefined : filters.assignedToId,
+      onlyMine: scope === "mine" ? true : undefined,
       sortBy: filters.sortBy,
       sortOrder: filters.sortOrder,
     }),
@@ -114,6 +116,7 @@ export const EquipmentDashboard = ({ user }: { user: AuthUser }) => {
       filters.categoryId,
       filters.subcategoryId,
       filters.assignedToId,
+      scope,
       filters.sortBy,
       filters.sortOrder,
     ],
@@ -137,7 +140,9 @@ export const EquipmentDashboard = ({ user }: { user: AuthUser }) => {
     [sharedQueryFilters],
   );
 
-  const statsQuery = trpc.equipment.getStats.useQuery();
+  const statsQuery = trpc.equipment.getStats.useQuery(
+    scope === "mine" ? { onlyMine: true } : undefined,
+  );
   const categoriesQuery = trpc.equipment.getCategories.useQuery();
   const employeesQuery = trpc.equipment.getEmployees.useQuery();
 
@@ -304,7 +309,46 @@ export const EquipmentDashboard = ({ user }: { user: AuthUser }) => {
         </div>
       </header>
 
-      <div className="mx-auto max-w-7xl space-y-5 px-4 py-5 sm:px-6">
+      <div className="mx-auto max-w-7xl space-y-4 px-4 py-5 sm:px-6">
+        <div
+          role="tablist"
+          aria-label="Equipment ownership scope"
+          className="inline-flex h-8 items-center rounded-lg border bg-muted p-0.5"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={scope === "all"}
+            onClick={() => {
+              setScope("all");
+              setPage(1);
+            }}
+            className={`inline-flex h-7 items-center rounded-md px-3 text-xs font-medium transition-all cursor-pointer ${
+              scope === "all"
+                ? "bg-primary text-primary-foreground shadow-xs"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            All
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={scope === "mine"}
+            onClick={() => {
+              setScope("mine");
+              setPage(1);
+            }}
+            className={`inline-flex h-7 items-center rounded-md px-3 text-xs font-medium transition-all cursor-pointer ${
+              scope === "mine"
+                ? "bg-primary text-primary-foreground shadow-xs"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            My Items
+          </button>
+        </div>
+
         <EquipmentStatsGrid
           stats={statsQuery.data}
           isLoading={statsQuery.isLoading}
@@ -314,6 +358,7 @@ export const EquipmentDashboard = ({ user }: { user: AuthUser }) => {
 
         {view === "table" ? (
           <EquipmentTable
+            currentUserId={user.id}
             data={tableQuery.data?.items ?? []}
             total={tableQuery.data?.total ?? 0}
             page={tableQuery.data?.page ?? page}
@@ -340,6 +385,7 @@ export const EquipmentDashboard = ({ user }: { user: AuthUser }) => {
           />
         ) : (
           <EquipmentBoard
+            currentUserId={user.id}
             items={boardQuery.data?.items ?? []}
             isLoading={boardQuery.isLoading}
             errorMessage={boardQuery.error?.message ?? null}
@@ -378,6 +424,7 @@ export const EquipmentDashboard = ({ user }: { user: AuthUser }) => {
 
       <EquipmentDetailDialog
         item={detailItem}
+        canModify={detailItem !== null && detailItem.createdById === user.id}
         open={detailItem !== null}
         onOpenChange={(open) => {
           if (!open) {
