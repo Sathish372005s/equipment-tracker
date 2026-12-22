@@ -44,6 +44,7 @@ interface EquipmentBoardProps {
   employees: EquipmentEmployeeSummary[];
   onFiltersChange: (next: Partial<EquipmentFilterState>) => void;
   onResetFilters: () => void;
+  onViewChange: (view: "table" | "board") => void;
   onStatusMove: (id: string, nextStatus: EquipmentStatusType) => void;
   onView: (item: EquipmentListItem) => void;
   onEdit: (item: EquipmentListItem) => void;
@@ -98,19 +99,19 @@ const BoardColumn = memo(
       <div
         ref={setNodeRef}
         className={cn(
-          "flex w-[310px] shrink-0 flex-col rounded-xl border border-slate-200/90 bg-slate-50/70 transition-colors xl:w-auto xl:min-w-0 xl:flex-1",
-          isOver && "border-primary/70 bg-sky-50/60 ring-2 ring-primary/15",
+          "flex w-[310px] shrink-0 flex-col rounded-xl border border-border bg-muted/45 transition-colors xl:w-auto xl:min-w-0 xl:flex-1",
+          isOver && "border-primary/70 bg-accent/60 ring-2 ring-primary/15",
         )}
       >
         {/* Minimal clean column header matching reference */}
-        <div className="flex items-center justify-between border-b border-slate-200/80 px-3.5 py-2.5">
+        <div className="flex items-center justify-between border-b border-border px-3.5 py-2.5">
           <div className="flex items-center gap-2">
             <span className={cn("size-2 rounded-full", meta.dotClass)} />
-            <h3 className="text-[13px] font-semibold text-slate-800">
+            <h3 className="text-[13px] font-semibold text-foreground">
               {meta.label}
             </h3>
           </div>
-          <span className="text-xs font-medium text-slate-500">
+          <span className="text-xs font-medium text-muted-foreground">
             {items.length}
           </span>
         </div>
@@ -135,7 +136,7 @@ const BoardColumn = memo(
               itemContent={renderItem}
             />
           ) : (
-            <div className="flex h-24 items-center justify-center rounded-xl border border-dashed border-slate-200 bg-background/60 px-3 text-center text-xs text-slate-400">
+            <div className="flex h-24 items-center justify-center rounded-xl border border-dashed border-border bg-background/60 px-3 text-center text-xs text-muted-foreground">
               Drop here
             </div>
           )}
@@ -157,6 +158,7 @@ export const EquipmentBoard = ({
   employees,
   onFiltersChange,
   onResetFilters,
+  onViewChange,
   onStatusMove,
   onView,
   onEdit,
@@ -225,6 +227,7 @@ export const EquipmentBoard = ({
         categories={categories}
         employees={employees}
         view="board"
+        onViewChange={onViewChange}
       />
 
       {errorMessage ? (

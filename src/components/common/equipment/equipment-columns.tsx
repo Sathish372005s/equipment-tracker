@@ -8,6 +8,7 @@ import {
   Eye,
   MoreHorizontal,
   Pencil,
+  SlidersHorizontal,
   Trash2,
   UserRound,
 } from "lucide-react";
@@ -21,6 +22,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   DropdownMenu,
+  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
@@ -28,6 +30,15 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import type { EquipmentListItem } from "@/types/equipment";
+
+const COLUMN_LABELS: Record<string, string> = {
+  name: "Equipment",
+  category: "Category",
+  status: "Status",
+  assignedTo: "Assigned Employee",
+  createdAt: "Created Date",
+  updatedAt: "Updated Date",
+};
 
 interface ColumnHandlers {
   onView: (item: EquipmentListItem) => void;
@@ -207,7 +218,41 @@ export const createEquipmentColumns = (
     id: "actions",
     enableSorting: false,
     enableHiding: false,
-    header: () => <span className="sr-only">Actions</span>,
+    header: ({ table }) => (
+      <div className="flex justify-end">
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="size-8 text-muted-foreground hover:text-foreground"
+              aria-label="Toggle columns"
+              title="Toggle columns"
+            >
+              <SlidersHorizontal className="size-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-48">
+            <DropdownMenuLabel>Toggle columns</DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            {table
+              .getAllColumns()
+              .filter((column) => column.getCanHide())
+              .map((column) => (
+                <DropdownMenuCheckboxItem
+                  key={column.id}
+                  checked={column.getIsVisible()}
+                  onCheckedChange={(value) =>
+                    column.toggleVisibility(Boolean(value))
+                  }
+                >
+                  {COLUMN_LABELS[column.id] ?? column.id}
+                </DropdownMenuCheckboxItem>
+              ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+    ),
     cell: ({ row }) => (
       <div className="flex justify-end">
         <DropdownMenu>

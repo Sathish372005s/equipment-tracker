@@ -73,7 +73,7 @@ const EquipmentCardComponent = ({
       ref={setNodeRef}
       style={style}
       className={cn(
-        "group relative rounded-xl border border-slate-200/90 bg-card p-3.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-all hover:border-slate-300 hover:shadow-sm",
+        "group relative rounded-xl border border-border bg-card p-3.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-all hover:border-primary/40 hover:shadow-sm",
         isDragging && "opacity-35 ring-2 ring-primary/30",
         isOverlay && "rotate-[1.5deg] border-primary/40 shadow-xl ring-2 ring-primary/20",
         isUpdating && "opacity-65",
@@ -81,7 +81,7 @@ const EquipmentCardComponent = ({
     >
       {/* Top row: Category pill + Status pill */}
       <div className="mb-2.5 flex items-center justify-between gap-2">
-        <span className="inline-flex max-w-[60%] items-center truncate rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">
+        <span className="inline-flex max-w-[60%] items-center truncate rounded-md bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
           {parentLabel}
         </span>
 
@@ -144,14 +144,14 @@ const EquipmentCardComponent = ({
         <button
           type="button"
           onClick={() => onView?.(item)}
-          className="line-clamp-2 text-left text-[14px] font-semibold leading-snug text-slate-900 hover:text-primary hover:underline cursor-pointer"
+          className="line-clamp-2 text-left text-[14px] font-semibold leading-snug text-foreground hover:text-primary hover:underline cursor-pointer"
         >
           {item.name}
         </button>
 
         <button
           type="button"
-          className="mt-0.5 shrink-0 cursor-grab rounded p-0.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 active:cursor-grabbing"
+          className="mt-0.5 shrink-0 cursor-grab rounded p-0.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground active:cursor-grabbing"
           aria-label={`Drag ${item.name}`}
           {...attributes}
           {...listeners}
@@ -161,7 +161,7 @@ const EquipmentCardComponent = ({
       </div>
 
       {/* Subtitle (description or category context) */}
-      <p className="mb-2.5 line-clamp-1 text-xs text-slate-500">
+      <p className="mb-2.5 line-clamp-1 text-xs text-muted-foreground">
         {item.description ? item.description : `Category: ${subLabel}`}
       </p>
 
@@ -188,23 +188,23 @@ const EquipmentCardComponent = ({
               >
                 {getInitials(item.assignedTo.name)}
               </span>
-              <span className="truncate text-[11px] font-medium text-slate-600">
+              <span className="truncate text-[11px] font-medium text-foreground/80">
                 {item.assignedTo.name}
               </span>
             </>
           ) : (
-            <span className="inline-flex h-6 items-center rounded-full bg-slate-100 px-2 text-[10px] font-medium text-slate-500">
+            <span className="inline-flex h-6 items-center rounded-full bg-muted px-2 text-[10px] font-medium text-muted-foreground">
               Unassigned
             </span>
           )}
         </div>
 
         <div className="shrink-0 text-right leading-tight">
-          <div className="flex items-center justify-end gap-1 text-[11px] font-medium text-slate-600">
-            <Calendar className="size-3 text-slate-400" />
+          <div className="flex items-center justify-end gap-1 text-[11px] font-medium text-foreground/80">
+            <Calendar className="size-3 text-muted-foreground" />
             <span>{formatMonthDay(item.updatedAt)}</span>
           </div>
-          <p className="text-[10px] text-slate-400">
+          <p className="text-[10px] text-muted-foreground">
             {formatRelativeTime(item.updatedAt)}
           </p>
         </div>

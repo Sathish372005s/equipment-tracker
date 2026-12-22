@@ -1,90 +1,143 @@
 "use client";
 
-import {
-  Archive,
-  CheckCircle2,
-  Package,
-  PlayCircle,
-  Wrench,
-} from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { EquipmentStats } from "@/types/equipment";
+import { cn } from "@/lib/utils";
+import type { EquipmentStats, EquipmentStatusType } from "@/types/equipment";
+
+export type StatusFilterValue = EquipmentStatusType | "ALL";
 
 interface EquipmentStatsProps {
   stats: EquipmentStats | undefined;
   isLoading: boolean;
+  activeStatus: StatusFilterValue;
+  onSelectStatus: (status: StatusFilterValue) => void;
+}
+
+interface StatCardConfig {
+  status: StatusFilterValue;
+  label: string;
+  value: number;
+  containerClass: string;
+  dotClass: string;
+  labelClass: string;
+  countClass: string;
 }
 
 export const EquipmentStatsGrid = ({
   stats,
   isLoading,
+  activeStatus,
+  onSelectStatus,
 }: EquipmentStatsProps) => {
-  const items = [
+  const items: StatCardConfig[] = [
     {
+      status: "ALL",
       label: "Total Equipment",
       value: stats?.total ?? 0,
-      icon: Package,
-      iconClass: "bg-primary/10 text-primary",
+      containerClass:
+        "bg-card border-border hover:border-slate-300 dark:hover:border-slate-600",
+      dotClass: "bg-slate-400",
+      labelClass: "text-slate-600 dark:text-slate-300",
+      countClass: "text-foreground",
     },
     {
+      status: "AVAILABLE",
       label: "Available",
       value: stats?.available ?? 0,
-      icon: CheckCircle2,
-      iconClass: "bg-emerald-500/10 text-emerald-700",
+      containerClass:
+        "bg-emerald-50/85 border-emerald-200/80 hover:border-emerald-300 dark:bg-emerald-950/35 dark:border-emerald-800/60 dark:hover:border-emerald-700",
+      dotClass: "bg-emerald-500",
+      labelClass: "text-emerald-700 dark:text-emerald-300",
+      countClass: "text-foreground",
     },
     {
+      status: "IN_USE",
       label: "In Use",
       value: stats?.inUse ?? 0,
-      icon: PlayCircle,
-      iconClass: "bg-sky-500/10 text-sky-700",
+      containerClass:
+        "bg-sky-50/85 border-sky-200/80 hover:border-sky-300 dark:bg-sky-950/35 dark:border-sky-800/60 dark:hover:border-sky-700",
+      dotClass: "bg-[#3367D1]",
+      labelClass: "text-[#3367D1] dark:text-sky-300",
+      countClass: "text-foreground",
     },
     {
+      status: "MAINTENANCE",
       label: "Maintenance",
       value: stats?.maintenance ?? 0,
-      icon: Wrench,
-      iconClass: "bg-amber-500/10 text-amber-700",
+      containerClass:
+        "bg-amber-50/85 border-amber-200/80 hover:border-amber-300 dark:bg-amber-950/35 dark:border-amber-800/60 dark:hover:border-amber-700",
+      dotClass: "bg-amber-500",
+      labelClass: "text-amber-700 dark:text-amber-300",
+      countClass: "text-foreground",
     },
     {
+      status: "RETIRED",
       label: "Retired",
       value: stats?.retired ?? 0,
-      icon: Archive,
-      iconClass: "bg-slate-500/10 text-slate-600",
+      containerClass:
+        "bg-rose-50/80 border-rose-200/80 hover:border-rose-300 dark:bg-rose-950/30 dark:border-rose-800/60 dark:hover:border-rose-700",
+      dotClass: "bg-rose-500",
+      labelClass: "text-rose-700 dark:text-rose-300",
+      countClass: "text-rose-600 dark:text-rose-300",
     },
   ];
 
   return (
     <section
-      aria-label="Equipment statistics"
+      aria-label="Equipment status filters"
       className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5"
     >
       {items.map((item) => {
-        const Icon = item.icon;
+        const isActive = activeStatus === item.status;
+
+        const handleClick = () => {
+          if (item.status === "ALL") {
+            onSelectStatus("ALL");
+            return;
+          }
+          onSelectStatus(isActive ? "ALL" : item.status);
+        };
+
         return (
-          <Card key={item.label} className="gap-2 py-4">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 px-4 pb-0">
-              <CardTitle className="text-xs font-medium text-muted-foreground">
-                {item.label}
-              </CardTitle>
-              <div
-                className={`flex size-8 items-center justify-center rounded-lg ${item.iconClass}`}
+          <button
+            key={item.status}
+            type="button"
+            onClick={handleClick}
+            aria-pressed={isActive}
+            className={cn(
+              "group flex h-[96px] w-full flex-col justify-between rounded-xl border px-4 py-3.5 text-left shadow-xs transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer",
+              item.containerClass,
+              isActive &&
+                "border-[#3367D1] ring-2 ring-[#3367D1]/25 dark:border-[#5a87e0] dark:ring-[#5a87e0]/30",
+            )}
+          >
+            {isLoading ? (
+              <Skeleton className="h-8 w-14" />
+            ) : (
+              <span
+                className={cn(
+                  "text-3xl font-bold leading-none tracking-tight",
+                  item.countClass,
+                )}
               >
-                <Icon className="size-4" />
-              </div>
-            </CardHeader>
-            <CardContent className="px-4">
-              {isLoading ? (
-                <Skeleton className="h-8 w-14" />
-              ) : (
-                <p className="text-2xl font-bold tracking-tight text-foreground">
-                  {item.value}
-                </p>
+                {item.value}
+              </span>
+            )}
+
+            <span
+              className={cn(
+                "flex items-center gap-2 text-xs font-medium",
+                item.labelClass,
               )}
-            </CardContent>
-          </Card>
+            >
+              <span
+                className={cn("size-2 shrink-0 rounded-full", item.dotClass)}
+              />
+              <span>{item.label}</span>
+            </span>
+          </button>
         );
       })}
     </section>
   );
 };
-

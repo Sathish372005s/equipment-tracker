@@ -1,17 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import {
-  Kanban,
-  Plus,
-  RefreshCw,
-  ShieldCheck,
-  TableProperties,
-  Wifi,
-  WifiOff,
-} from "lucide-react";
+import { Plus, RefreshCw, ShieldCheck, Wifi, WifiOff } from "lucide-react";
 import { toast } from "sonner";
-import { LogoutButton } from "@/components/common/auth/logout-button";
+import { UserAvatarMenu } from "@/components/common/auth/user-avatar-menu";
 import { EquipmentBoard } from "@/components/common/equipment/equipment-board";
 import {
   EquipmentDeleteDialog,
@@ -27,7 +19,6 @@ import { EquipmentStatsGrid } from "@/components/common/equipment/equipment-stat
 import { EquipmentTable } from "@/components/common/equipment/equipment-table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   useEquipmentSocket,
   type SocketConnectionStatus,
@@ -292,103 +283,80 @@ export const EquipmentDashboard = ({ user }: { user: AuthUser }) => {
   return (
     <main className="min-h-screen bg-background">
       <header className="sticky top-0 z-30 border-b bg-background/95 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
           <div className="flex items-center gap-3">
-            <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-xs">
+            <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-xs">
               <ShieldCheck className="size-5" />
             </div>
-            <div>
-              <h1 className="text-lg font-semibold tracking-tight text-foreground sm:text-xl">
-                Equipment Management
-              </h1>
-              <p className="text-xs text-muted-foreground sm:text-sm">
-                EyeROV company-owned asset tracker · Signed in as{" "}
-                <span className="font-medium text-foreground">{user.name}</span>
-              </p>
-            </div>
+            <h1 className="text-lg font-semibold tracking-tight text-foreground sm:text-xl">
+              Equipment Management
+            </h1>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-2.5">
             <SocketStatusBadge status={socketStatus} />
             <Button onClick={handleOpenCreate}>
               <Plus />
-              <span>Add Equipment</span>
+              <span className="hidden sm:inline">Add Equipment</span>
             </Button>
-            <LogoutButton />
+            <UserAvatarMenu user={user} />
           </div>
         </div>
       </header>
 
-      <div className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6">
+      <div className="mx-auto max-w-7xl space-y-5 px-4 py-5 sm:px-6">
         <EquipmentStatsGrid
           stats={statsQuery.data}
           isLoading={statsQuery.isLoading}
+          activeStatus={filters.status}
+          onSelectStatus={(status) => handleFiltersChange({ status })}
         />
 
-        <Tabs
-          value={view}
-          onValueChange={(next) => setView(next as "table" | "board")}
-          className="space-y-4"
-        >
-          <div className="flex flex-wrap items-center justify-end gap-3">
-            <TabsList>
-              <TabsTrigger value="table">
-                <TableProperties />
-                <span>Table View</span>
-              </TabsTrigger>
-              <TabsTrigger value="board">
-                <Kanban />
-                <span>Board View</span>
-              </TabsTrigger>
-            </TabsList>
-          </div>
-
-          <TabsContent value="table" className="mt-0">
-            <EquipmentTable
-              data={tableQuery.data?.items ?? []}
-              total={tableQuery.data?.total ?? 0}
-              page={tableQuery.data?.page ?? page}
-              pageSize={tableQuery.data?.pageSize ?? pageSize}
-              totalPages={tableQuery.data?.totalPages ?? 1}
-              isLoading={tableQuery.isLoading}
-              isFetching={tableQuery.isFetching}
-              errorMessage={tableQuery.error?.message ?? null}
-              filters={filters}
-              categories={categories}
-              employees={employees}
-              onFiltersChange={handleFiltersChange}
-              onResetFilters={handleResetFilters}
-              onPageChange={setPage}
-              onPageSizeChange={(nextSize) => {
-                setPageSize(nextSize);
-                setPage(1);
-              }}
-              onView={setDetailItem}
-              onEdit={handleOpenEdit}
-              onDelete={setDeleteItem}
-              onRetry={() => void tableQuery.refetch()}
-            />
-          </TabsContent>
-
-          <TabsContent value="board" className="mt-0">
-            <EquipmentBoard
-              items={boardQuery.data?.items ?? []}
-              isLoading={boardQuery.isLoading}
-              errorMessage={boardQuery.error?.message ?? null}
-              updatingId={movingItemId}
-              filters={filters}
-              categories={categories}
-              employees={employees}
-              onFiltersChange={handleFiltersChange}
-              onResetFilters={handleResetFilters}
-              onStatusMove={handleStatusMove}
-              onView={setDetailItem}
-              onEdit={handleOpenEdit}
-              onDelete={setDeleteItem}
-              onRetry={() => void boardQuery.refetch()}
-            />
-          </TabsContent>
-        </Tabs>
+        {view === "table" ? (
+          <EquipmentTable
+            data={tableQuery.data?.items ?? []}
+            total={tableQuery.data?.total ?? 0}
+            page={tableQuery.data?.page ?? page}
+            pageSize={tableQuery.data?.pageSize ?? pageSize}
+            totalPages={tableQuery.data?.totalPages ?? 1}
+            isLoading={tableQuery.isLoading}
+            isFetching={tableQuery.isFetching}
+            errorMessage={tableQuery.error?.message ?? null}
+            filters={filters}
+            categories={categories}
+            employees={employees}
+            onFiltersChange={handleFiltersChange}
+            onResetFilters={handleResetFilters}
+            onViewChange={setView}
+            onPageChange={setPage}
+            onPageSizeChange={(nextSize) => {
+              setPageSize(nextSize);
+              setPage(1);
+            }}
+            onView={setDetailItem}
+            onEdit={handleOpenEdit}
+            onDelete={setDeleteItem}
+            onRetry={() => void tableQuery.refetch()}
+          />
+        ) : (
+          <EquipmentBoard
+            items={boardQuery.data?.items ?? []}
+            isLoading={boardQuery.isLoading}
+            errorMessage={boardQuery.error?.message ?? null}
+            updatingId={movingItemId}
+            filters={filters}
+            categories={categories}
+            employees={employees}
+            onFiltersChange={handleFiltersChange}
+            onResetFilters={handleResetFilters}
+            onViewChange={setView}
+            onStatusMove={handleStatusMove}
+            onView={setDetailItem}
+            onEdit={handleOpenEdit}
+            onDelete={setDeleteItem}
+            onRetry={() => void boardQuery.refetch()}
+          />
+        )}
       </div>
 
       <EquipmentFormDialog

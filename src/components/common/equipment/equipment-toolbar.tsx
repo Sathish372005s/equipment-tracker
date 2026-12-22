@@ -1,23 +1,13 @@
 "use client";
 
-import type { Table } from "@tanstack/react-table";
 import find from "lodash/find";
 import isEmpty from "lodash/isEmpty";
-import { ArrowUpDown, RotateCcw, Search, SlidersHorizontal } from "lucide-react";
-import { STATUS_META } from "@/components/common/equipment/equipment-constants";
+import { ArrowUpDown, Kanban, Search, TableProperties, X } from "lucide-react";
 import {
   hasActiveEquipmentFilters,
   type EquipmentFilterState,
 } from "@/components/common/equipment/equipment-filters";
 import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuCheckboxItem,
-  DropdownMenuContent,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -26,13 +16,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  EQUIPMENT_STATUS_VALUES,
-  type EquipmentCategoryItem,
-  type EquipmentEmployeeSummary,
-  type EquipmentListItem,
-  type EquipmentSortBy,
-  type SortOrder,
+import { cn } from "@/lib/utils";
+import type {
+  EquipmentCategoryItem,
+  EquipmentEmployeeSummary,
+  EquipmentSortBy,
+  SortOrder,
 } from "@/types/equipment";
 
 interface EquipmentToolbarProps {
@@ -42,20 +31,14 @@ interface EquipmentToolbarProps {
   categories: EquipmentCategoryItem[];
   employees: EquipmentEmployeeSummary[];
   view: "table" | "board";
-  table?: Table<EquipmentListItem>;
+  onViewChange: (view: "table" | "board") => void;
   selectedCount?: number;
 }
 
-const COLUMN_LABELS: Record<string, string> = {
-  name: "Equipment",
-  category: "Category",
-  status: "Status",
-  assignedTo: "Assigned Employee",
-  createdAt: "Created Date",
-  updatedAt: "Updated Date",
-};
-
-const SORT_OPTIONS: { value: `${EquipmentSortBy}:${SortOrder}`; label: string }[] = [
+const SORT_OPTIONS: {
+  value: `${EquipmentSortBy}:${SortOrder}`;
+  label: string;
+}[] = [
   { value: "updatedAt:desc", label: "Recently updated" },
   { value: "updatedAt:asc", label: "Oldest updated" },
   { value: "createdAt:desc", label: "Newest created" },
@@ -73,7 +56,7 @@ export const EquipmentToolbar = ({
   categories,
   employees,
   view,
-  table,
+  onViewChange,
   selectedCount = 0,
 }: EquipmentToolbarProps) => {
   const selectedCategory =
@@ -92,9 +75,10 @@ export const EquipmentToolbar = ({
   };
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="relative flex-1 lg:max-w-sm">
+    <div className="space-y-2.5">
+      {/* Row 1: Search box + Compact View Tabs & Columns */}
+      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="relative flex-1 sm:max-w-sm">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             type="search"
@@ -103,88 +87,53 @@ export const EquipmentToolbar = ({
               onFiltersChange({ search: event.target.value })
             }
             placeholder="Search name, description, category, employee..."
-            className="pl-9"
+            className="h-9 pl-9 text-sm"
           />
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <Select
-            value={`${filters.sortBy}:${filters.sortOrder}`}
-            onValueChange={handleSortChange}
+          {/* Compact Table / Board view switcher */}
+          <div
+            role="tablist"
+            aria-label="View mode"
+            className="inline-flex h-8 items-center rounded-lg border bg-muted p-0.5"
           >
-            <SelectTrigger className="w-[175px]">
-              <ArrowUpDown className="size-3.5 text-muted-foreground" />
-              <SelectValue placeholder="Sort by" />
-            </SelectTrigger>
-            <SelectContent>
-              {SORT_OPTIONS.map((option) => (
-                <SelectItem key={option.value} value={option.value}>
-                  {option.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-
-          {view === "table" && table && (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="default">
-                  <SlidersHorizontal />
-                  <span>Columns</span>
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-48">
-                <DropdownMenuLabel>Toggle columns</DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                {table
-                  .getAllColumns()
-                  .filter((column) => column.getCanHide())
-                  .map((column) => (
-                    <DropdownMenuCheckboxItem
-                      key={column.id}
-                      checked={column.getIsVisible()}
-                      onCheckedChange={(value) =>
-                        column.toggleVisibility(Boolean(value))
-                      }
-                    >
-                      {COLUMN_LABELS[column.id] ?? column.id}
-                    </DropdownMenuCheckboxItem>
-                  ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          )}
-
-          {hasFilters && (
-            <Button variant="ghost" size="default" onClick={onResetFilters}>
-              <RotateCcw />
-              <span>Clear filters</span>
-            </Button>
-          )}
+            <button
+              type="button"
+              role="tab"
+              aria-selected={view === "table"}
+              onClick={() => onViewChange("table")}
+              className={cn(
+                "inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-all cursor-pointer",
+                view === "table"
+                  ? "bg-primary text-primary-foreground shadow-xs"
+                  : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              <TableProperties className="size-3.5" />
+              <span>Table</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={view === "board"}
+              onClick={() => onViewChange("board")}
+              className={cn(
+                "inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-all cursor-pointer",
+                view === "board"
+                  ? "bg-primary text-primary-foreground shadow-xs"
+                  : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              <Kanban className="size-3.5" />
+              <span>Board</span>
+            </button>
+          </div>
         </div>
       </div>
 
+      {/* Row 2: Category, Subcategory, Employee, Sort + X Clear-all icon button */}
       <div className="flex flex-wrap items-center gap-2">
-        <Select
-          value={filters.status}
-          onValueChange={(value) =>
-            onFiltersChange({
-              status: value as EquipmentFilterState["status"],
-            })
-          }
-        >
-          <SelectTrigger className="w-[155px]">
-            <SelectValue placeholder="Status" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="ALL">All statuses</SelectItem>
-            {EQUIPMENT_STATUS_VALUES.map((status) => (
-              <SelectItem key={status} value={status}>
-                {STATUS_META[status].label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-
         <Select
           value={filters.categoryId}
           onValueChange={(value) =>
@@ -194,7 +143,7 @@ export const EquipmentToolbar = ({
             })
           }
         >
-          <SelectTrigger className="w-[180px]">
+          <SelectTrigger className="h-9 w-[170px] text-xs">
             <SelectValue placeholder="Category" />
           </SelectTrigger>
           <SelectContent>
@@ -214,7 +163,7 @@ export const EquipmentToolbar = ({
               onFiltersChange({ subcategoryId: value })
             }
           >
-            <SelectTrigger className="w-[210px]">
+            <SelectTrigger className="h-9 w-[195px] text-xs">
               <SelectValue placeholder="Subcategory" />
             </SelectTrigger>
             <SelectContent>
@@ -232,7 +181,7 @@ export const EquipmentToolbar = ({
           value={filters.assignedToId}
           onValueChange={(value) => onFiltersChange({ assignedToId: value })}
         >
-          <SelectTrigger className="w-[195px]">
+          <SelectTrigger className="h-9 w-[180px] text-xs">
             <SelectValue placeholder="Assigned employee" />
           </SelectTrigger>
           <SelectContent>
@@ -246,6 +195,36 @@ export const EquipmentToolbar = ({
           </SelectContent>
         </Select>
 
+        <Select
+          value={`${filters.sortBy}:${filters.sortOrder}`}
+          onValueChange={handleSortChange}
+        >
+          <SelectTrigger className="h-9 w-[175px] text-xs">
+            <ArrowUpDown className="size-3.5 text-muted-foreground" />
+            <SelectValue placeholder="Sort by" />
+          </SelectTrigger>
+          <SelectContent>
+            {SORT_OPTIONS.map((option) => (
+              <SelectItem key={option.value} value={option.value}>
+                {option.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+
+        <Button
+          type="button"
+          variant="outline"
+          size="icon"
+          className="size-9 shrink-0 text-muted-foreground hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive"
+          onClick={onResetFilters}
+          disabled={!hasFilters}
+          title="Clear all filters"
+          aria-label="Clear all filters"
+        >
+          <X className="size-4" />
+        </Button>
+
         {view === "table" && selectedCount > 0 && (
           <span className="ml-auto text-xs font-medium text-muted-foreground">
             {selectedCount} row{selectedCount === 1 ? "" : "s"} selected on this
@@ -256,4 +235,3 @@ export const EquipmentToolbar = ({
     </div>
   );
 };
-

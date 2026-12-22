@@ -25,7 +25,7 @@ const TabsList = ({
     <TabsPrimitive.List
       data-slot="tabs-list"
       className={cn(
-        "bg-muted text-muted-foreground inline-flex h-10 w-fit items-center justify-center rounded-lg p-1",
+        "bg-muted text-muted-foreground inline-flex h-10 w-fit items-center justify-center rounded-lg p-1 border",
         className,
       )}
       {...props}
@@ -41,7 +41,7 @@ const TabsTrigger = ({
     <TabsPrimitive.Trigger
       data-slot="tabs-trigger"
       className={cn(
-        "data-[state=active]:bg-background data-[state=active]:text-foreground inline-flex h-8 items-center justify-center gap-1.5 rounded-md px-3 py-1 text-sm font-medium whitespace-nowrap transition-all focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 data-[state=active]:shadow-xs cursor-pointer [&_svg]:size-4",
+        "data-[state=active]:bg-primary data-[state=active]:text-primary-foreground inline-flex h-8 items-center justify-center gap-1.5 rounded-md px-3 py-1 text-sm font-medium whitespace-nowrap transition-all focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 data-[state=active]:shadow-xs cursor-pointer [&_svg]:size-4",
         className,
       )}
       {...props}
@@ -63,4 +63,3 @@ const TabsContent = ({
 };
 
 export { Tabs, TabsList, TabsTrigger, TabsContent };
-

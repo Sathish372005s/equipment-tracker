@@ -60,6 +60,7 @@ interface EquipmentTableProps {
   employees: EquipmentEmployeeSummary[];
   onFiltersChange: (next: Partial<EquipmentFilterState>) => void;
   onResetFilters: () => void;
+  onViewChange: (view: "table" | "board") => void;
   onPageChange: (nextPage: number) => void;
   onPageSizeChange: (nextPageSize: number) => void;
   onView: (item: EquipmentListItem) => void;
@@ -82,6 +83,7 @@ export const EquipmentTable = ({
   employees,
   onFiltersChange,
   onResetFilters,
+  onViewChange,
   onPageChange,
   onPageSizeChange,
   onView,
@@ -159,7 +161,7 @@ export const EquipmentTable = ({
         categories={categories}
         employees={employees}
         view="table"
-        table={table}
+        onViewChange={onViewChange}
         selectedCount={selectedCount}
       />
 
