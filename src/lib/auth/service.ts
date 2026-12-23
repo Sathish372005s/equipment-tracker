@@ -127,18 +127,24 @@ export const registerUser = async (
 
   const passwordHash = await hashPassword(input.password);
 
-  const user = await prisma.user.create({
-    data: {
-      name: input.name,
-      email,
-      passwordHash,
-      emailVerified: false,
-    },
-    select: {
-      id: true,
-      name: true,
-      email: true,
-    },
+  // Only the very first user stored in the database gets isAdmin = true.
+  const user = await prisma.$transaction(async (tx) => {
+    const existingCount = await tx.user.count();
+    return tx.user.create({
+      data: {
+        name: input.name,
+        email,
+        passwordHash,
+        emailVerified: false,
+        isAdmin: existingCount === 0,
+        isActive: true,
+      },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+      },
+    });
   });
 
   try {
@@ -331,6 +337,8 @@ export const loginUser = async (
       email: true,
       passwordHash: true,
       emailVerified: true,
+      isAdmin: true,
+      isActive: true,
     },
   });
 
@@ -361,11 +369,20 @@ export const loginUser = async (
     });
   }
 
+  if (!user.isActive) {
+    throw new TRPCError({
+      code: "FORBIDDEN",
+      message:
+        "Your account has been disabled. Please contact an administrator.",
+    });
+  }
+
   const authUser: AuthUser = {
     id: user.id,
     name: user.name,
     email: user.email,
     emailVerified: user.emailVerified,
+    isAdmin: user.isAdmin,
   };
 
   const tokens = await issueTokenPairForUser(authUser);

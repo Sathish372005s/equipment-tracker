@@ -36,6 +36,7 @@ import {
 
 interface EquipmentBoardProps {
   currentUserId: string;
+  isAdmin: boolean;
   items: EquipmentListItem[];
   isLoading: boolean;
   errorMessage: string | null;
@@ -57,6 +58,7 @@ interface EquipmentBoardProps {
 const BoardColumn = memo(
   ({
     currentUserId,
+    isAdmin,
     status,
     items,
     updatingId,
@@ -67,6 +69,7 @@ const BoardColumn = memo(
     onDelete,
   }: {
     currentUserId: string;
+    isAdmin: boolean;
     status: EquipmentStatusType;
     items: EquipmentListItem[];
     updatingId: string | null;
@@ -91,7 +94,7 @@ const BoardColumn = memo(
         <div className="pb-2.5 pr-1">
           <EquipmentCard
             item={item}
-            canModify={item.createdById === currentUserId}
+            canModify={isAdmin || item.createdById === currentUserId}
             isUpdating={updatingId === item.id}
             onTogglePin={onTogglePin}
             onView={onView}
@@ -100,7 +103,7 @@ const BoardColumn = memo(
           />
         </div>
       ),
-      [currentUserId, updatingId, onTogglePin, onView, onEdit, onDelete],
+      [currentUserId, isAdmin, updatingId, onTogglePin, onView, onEdit, onDelete],
     );
 
     return (
@@ -158,6 +161,7 @@ BoardColumn.displayName = "BoardColumn";
 
 export const EquipmentBoard = ({
   currentUserId,
+  isAdmin,
   items,
   isLoading,
   errorMessage,
@@ -216,7 +220,10 @@ export const EquipmentBoard = ({
     setActiveId(null);
     const draggedId = String(event.active.id);
     const draggedItem = find(items, { id: draggedId });
-    if (!draggedItem || draggedItem.createdById !== currentUserId) {
+    if (
+      !draggedItem ||
+      (!isAdmin && draggedItem.createdById !== currentUserId)
+    ) {
       return;
     }
 
@@ -264,6 +271,7 @@ export const EquipmentBoard = ({
               <BoardColumn
                 key={status}
                 currentUserId={currentUserId}
+                isAdmin={isAdmin}
                 status={status}
                 items={grouped[status] ?? []}
                 updatingId={updatingId}

@@ -380,7 +380,10 @@ export const EquipmentDashboard = ({ user }: { user: AuthUser }) => {
       <header className="sticky top-0 z-30 border-b bg-background/95 backdrop-blur">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
           <div className="flex items-center gap-2.5">
-            <NavSidebarSheet onNewEquipment={handleOpenCreate} />
+            <NavSidebarSheet
+              isAdmin={user.isAdmin}
+              onNewEquipment={handleOpenCreate}
+            />
             <h1 className="text-lg font-semibold tracking-tight text-foreground sm:text-xl">
               Equipment Management
             </h1>
@@ -450,6 +453,7 @@ export const EquipmentDashboard = ({ user }: { user: AuthUser }) => {
         {view === "table" ? (
           <EquipmentTable
             currentUserId={user.id}
+            isAdmin={user.isAdmin}
             data={tableQuery.data?.items ?? []}
             total={tableQuery.data?.total ?? 0}
             page={tableQuery.data?.page ?? page}
@@ -478,6 +482,7 @@ export const EquipmentDashboard = ({ user }: { user: AuthUser }) => {
         ) : (
           <EquipmentBoard
             currentUserId={user.id}
+            isAdmin={user.isAdmin}
             items={boardQuery.data?.items ?? []}
             isLoading={boardQuery.isLoading}
             errorMessage={boardQuery.error?.message ?? null}
@@ -517,7 +522,10 @@ export const EquipmentDashboard = ({ user }: { user: AuthUser }) => {
 
       <EquipmentDetailDialog
         item={detailItem}
-        canModify={detailItem !== null && detailItem.createdById === user.id}
+        canModify={
+          detailItem !== null &&
+          (user.isAdmin || detailItem.createdById === user.id)
+        }
         open={detailItem !== null}
         onOpenChange={(open) => {
           if (!open) {

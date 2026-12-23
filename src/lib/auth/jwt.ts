@@ -34,6 +34,7 @@ export const signAccessToken = async (
     email: user.email,
     name: user.name,
     emailVerified: user.emailVerified,
+    isAdmin: user.isAdmin,
     tokenType: "access",
   })
     .setProtectedHeader({ alg: JWT_ALG, typ: "JWT" })
@@ -85,6 +86,7 @@ export const verifyAccessToken = async (
       email: payload.email,
       name: payload.name,
       emailVerified: payload.emailVerified,
+      isAdmin: payload.isAdmin === true,
       tokenType: "access",
       iat: payload.iat,
       exp: payload.exp,

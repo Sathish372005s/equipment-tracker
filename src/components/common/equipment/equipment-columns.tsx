@@ -43,6 +43,7 @@ const COLUMN_LABELS: Record<string, string> = {
 
 interface ColumnHandlers {
   currentUserId: string;
+  isAdmin: boolean;
   onTogglePin: (item: EquipmentListItem) => void;
   onView: (item: EquipmentListItem) => void;
   onEdit: (item: EquipmentListItem) => void;
@@ -259,7 +260,8 @@ export const createEquipmentColumns = (
       </div>
     ),
     cell: ({ row }) => {
-      const canModify = row.original.createdById === handlers.currentUserId;
+      const canModify =
+        handlers.isAdmin || row.original.createdById === handlers.currentUserId;
 
       return (
         <div className="flex justify-end">

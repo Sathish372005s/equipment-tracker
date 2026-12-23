@@ -3,6 +3,7 @@ export interface AuthUser {
   name: string;
   email: string;
   emailVerified: boolean;
+  isAdmin: boolean;
 }
 
 export interface AccessTokenPayload extends AuthUser {

@@ -5,10 +5,12 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   BarChart3,
+  FolderTree,
   LayoutDashboard,
   PanelLeft,
   Pin,
   Plus,
+  Users,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
@@ -18,17 +20,20 @@ import {
   SheetContent,
   SheetDescription,
   SheetHeader,
-  SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { trpc } from "@/lib/trpc/client";
 import { cn } from "@/lib/utils";
 
 interface NavSidebarSheetProps {
+  isAdmin?: boolean;
   onNewEquipment?: () => void;
 }
 
-export const NavSidebarSheet = ({ onNewEquipment }: NavSidebarSheetProps) => {
+export const NavSidebarSheet = ({
+  isAdmin = false,
+  onNewEquipment,
+}: NavSidebarSheetProps) => {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   const router = useRouter();
@@ -65,8 +70,8 @@ export const NavSidebarSheet = ({ onNewEquipment }: NavSidebarSheetProps) => {
 
       <SheetContent side="left" className="w-[260px] sm:max-w-[260px] gap-0">
         <SheetHeader className="px-4 py-4">
-          <SheetDescription className="text-xs">
-            Equipment Tracker
+          <SheetDescription className="text-sm font-semibold text-foreground">
+            EyeROV Equipment Tracker
           </SheetDescription>
         </SheetHeader>
 
@@ -74,7 +79,7 @@ export const NavSidebarSheet = ({ onNewEquipment }: NavSidebarSheetProps) => {
           <button
             type="button"
             onClick={handleNew}
-            className="flex w-full items-center gap-2.5 rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground shadow-xs transition-colors hover:bg-primary/90 cursor-pointer mb-2"
+            className="mb-2 flex w-full items-center gap-2.5 rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground shadow-xs transition-colors hover:bg-primary/90 cursor-pointer"
           >
             <Plus className="size-4 shrink-0" />
             <span>New</span>
@@ -122,6 +127,38 @@ export const NavSidebarSheet = ({ onNewEquipment }: NavSidebarSheetProps) => {
             <span>Pinned Items</span>
           </Link>
 
+          {isAdmin && (
+            <>
+              <Link
+                href="/admin/users"
+                onClick={() => setOpen(false)}
+                className={cn(
+                  "flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+                  pathname === "/admin/users"
+                    ? "bg-accent text-primary"
+                    : "text-foreground/80 hover:bg-muted hover:text-foreground",
+                )}
+              >
+                <Users className="size-4 shrink-0" />
+                <span>Users</span>
+              </Link>
+
+              <Link
+                href="/admin/categories"
+                onClick={() => setOpen(false)}
+                className={cn(
+                  "flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+                  pathname === "/admin/categories"
+                    ? "bg-accent text-primary"
+                    : "text-foreground/80 hover:bg-muted hover:text-foreground",
+                )}
+              >
+                <FolderTree className="size-4 shrink-0" />
+                <span>Categories</span>
+              </Link>
+            </>
+          )}
+
           <Separator className="my-3" />
 
           <div className="space-y-1">
@@ -148,4 +185,3 @@ export const NavSidebarSheet = ({ onNewEquipment }: NavSidebarSheetProps) => {
     </Sheet>
   );
 };
-

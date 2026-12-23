@@ -23,7 +23,10 @@ const TableHeader = ({
   return (
     <thead
       data-slot="table-header"
-      className={cn("[&_tr]:border-b", className)}
+      className={cn(
+        "bg-muted/60 dark:bg-muted/40 [&_tr]:border-b [&_tr]:border-border [&_tr:hover]:bg-transparent",
+        className,
+      )}
       {...props}
     />
   );

@@ -86,6 +86,8 @@ export const rotateRefreshToken = async (
           name: true,
           email: true,
           emailVerified: true,
+          isAdmin: true,
+          isActive: true,
         },
       },
     },
@@ -124,7 +126,7 @@ export const rotateRefreshToken = async (
     return { ok: false, reason: "expired" };
   }
 
-  if (!existing.user.emailVerified) {
+  if (!existing.user.emailVerified || !existing.user.isActive) {
     await prisma.refreshToken.updateMany({
       where: {
         familyId: existing.familyId,
@@ -184,7 +186,13 @@ export const rotateRefreshToken = async (
 
   return {
     ok: true,
-    user: existing.user,
+    user: {
+      id: existing.user.id,
+      name: existing.user.name,
+      email: existing.user.email,
+      emailVerified: existing.user.emailVerified,
+      isAdmin: existing.user.isAdmin,
+    },
     refreshToken: nextRawToken,
     expiresAt: nextExpiresAt,
     familyId: existing.familyId,

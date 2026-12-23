@@ -73,7 +73,7 @@ export const AnalyticsView = ({ user }: { user: AuthUser }) => {
       <header className="sticky top-0 z-30 border-b bg-background/95 backdrop-blur">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
           <div className="flex items-center gap-2.5">
-            <NavSidebarSheet />
+            <NavSidebarSheet isAdmin={user.isAdmin} />
             <h1 className="text-lg font-semibold tracking-tight text-foreground sm:text-xl">
               My Analytics
             </h1>

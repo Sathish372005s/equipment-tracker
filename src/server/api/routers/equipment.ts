@@ -97,7 +97,11 @@ const attachPinState = async <T extends { id: string }>(
   }));
 };
 
-const ensureEquipmentOwner = async (id: string, userId: string) => {
+const ensureEquipmentOwner = async (
+  id: string,
+  userId: string,
+  isAdmin: boolean,
+) => {
   const existing = await prisma.equipment.findUnique({
     where: { id },
     select: { id: true, createdById: true },
@@ -105,7 +109,7 @@ const ensureEquipmentOwner = async (id: string, userId: string) => {
   if (!existing) {
     throw new TRPCError({ code: "NOT_FOUND", message: "Equipment not found." });
   }
-  if (existing.createdById !== userId) {
+  if (!isAdmin && existing.createdById !== userId) {
     throw new TRPCError({
       code: "FORBIDDEN",
       message: "You can only modify equipment that you created.",
@@ -408,7 +412,7 @@ export const equipmentRouter = createTRPCRouter({
   update: protectedProcedure
     .input(updateEquipmentSchema)
     .mutation(async ({ ctx, input }) => {
-      await ensureEquipmentOwner(input.id, ctx.user.id);
+      await ensureEquipmentOwner(input.id, ctx.user.id, ctx.user.isAdmin);
       if (input.categoryId !== undefined) {
         await ensureCategoryExists(input.categoryId);
       }
@@ -445,7 +449,7 @@ export const equipmentRouter = createTRPCRouter({
   delete: protectedProcedure
     .input(equipmentIdSchema)
     .mutation(async ({ ctx, input }) => {
-      await ensureEquipmentOwner(input.id, ctx.user.id);
+      await ensureEquipmentOwner(input.id, ctx.user.id, ctx.user.isAdmin);
       const deleted = await prisma.equipment.delete({ where: { id: input.id } });
 
       await bumpCache();

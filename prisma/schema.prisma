@@ -19,6 +19,8 @@ model User {
   email             String         @unique
   passwordHash      String
   emailVerified     Boolean        @default(false)
+  isAdmin           Boolean        @default(false)
+  isActive          Boolean        @default(true)
   createdAt         DateTime       @default(now())
   updatedAt         DateTime       @updatedAt
   refreshTokens     RefreshToken[]

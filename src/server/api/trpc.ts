@@ -3,6 +3,7 @@ import superjson from "superjson";
 import { ZodError } from "zod";
 import { readAuthCookiesFromHeader } from "@/lib/auth/cookies";
 import { verifyAccessToken } from "@/lib/auth/jwt";
+import { prisma } from "@/lib/prisma";
 import type { AuthCookies, AuthUser } from "@/types/auth";
 
 export interface TRPCContext {
@@ -67,6 +68,7 @@ export const protectedProcedure = t.procedure.use(async ({ ctx, next }) => {
     name: payload.name,
     email: payload.email,
     emailVerified: payload.emailVerified,
+    isAdmin: payload.isAdmin,
   };
 
   // 7. Attach the authenticated user to the tRPC context.
@@ -74,6 +76,31 @@ export const protectedProcedure = t.procedure.use(async ({ ctx, next }) => {
     ctx: {
       ...ctx,
       user,
+    },
+  });
+});
+
+export const adminProcedure = protectedProcedure.use(async ({ ctx, next }) => {
+  // Always verify live isAdmin and isActive status in PostgreSQL for admin-only operations.
+  const dbUser = await prisma.user.findUnique({
+    where: { id: ctx.user.id },
+    select: { isAdmin: true, isActive: true },
+  });
+
+  if (!dbUser || !dbUser.isActive || !dbUser.isAdmin) {
+    throw new TRPCError({
+      code: "FORBIDDEN",
+      message: "Administrator access required.",
+    });
+  }
+
+  return next({
+    ctx: {
+      ...ctx,
+      user: {
+        ...ctx.user,
+        isAdmin: true,
+      },
     },
   });
 });
