@@ -107,7 +107,6 @@ export const AnalyticsView = ({ user }: { user: AuthUser }) => {
                   <CardTitle className="text-xs font-medium text-muted-foreground">
                     My Created Equipment
                   </CardTitle>
-                  <Package className="size-4 text-primary" />
                 </CardHeader>
                 <CardContent className="px-4">
                   {analyticsQuery.isLoading ? (
@@ -125,7 +124,6 @@ export const AnalyticsView = ({ user }: { user: AuthUser }) => {
                   <CardTitle className="text-xs font-medium text-muted-foreground">
                     Categories Used
                   </CardTitle>
-                  <Layers className="size-4 text-primary" />
                 </CardHeader>
                 <CardContent className="px-4">
                   {analyticsQuery.isLoading ? (
@@ -143,7 +141,6 @@ export const AnalyticsView = ({ user }: { user: AuthUser }) => {
                   <CardTitle className="text-xs font-medium text-muted-foreground">
                     Available Ratio
                   </CardTitle>
-                  <BarChart3 className="size-4 text-emerald-600" />
                 </CardHeader>
                 <CardContent className="px-4">
                   {analyticsQuery.isLoading ? (
