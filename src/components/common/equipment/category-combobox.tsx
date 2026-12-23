@@ -56,10 +56,7 @@ export const CategoryCombobox = ({
 
   const createCategoryMutation = trpc.category.create.useMutation({
     onSuccess: async (created) => {
-      await Promise.all([
-        utils.equipment.getCategories.invalidate(),
-        utils.category.getAll.invalidate(),
-      ]);
+      await utils.category.getAll.invalidate();
       onChange(created.id);
       setQuery("");
       setOpen(false);

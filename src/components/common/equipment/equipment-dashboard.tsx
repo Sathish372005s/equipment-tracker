@@ -110,7 +110,7 @@ export const EquipmentDashboard = ({ user }: { user: AuthUser }) => {
   const statsQuery = trpc.equipment.getStats.useQuery(
     scope === "mine" ? { onlyMine: true } : undefined,
   );
-  const categoriesQuery = trpc.equipment.getCategories.useQuery();
+  const categoriesQuery = trpc.category.getAll.useQuery();
   const employeesQuery = trpc.equipment.getEmployees.useQuery();
 
   const tableQuery = trpc.equipment.getAll.useQuery(tableQueryInput, {
@@ -126,7 +126,7 @@ export const EquipmentDashboard = ({ user }: { user: AuthUser }) => {
     await Promise.all([
       utils.equipment.getAll.invalidate(),
       utils.equipment.getStats.invalidate(),
-      utils.equipment.getCategories.invalidate(),
+      utils.category.getAll.invalidate(),
     ]);
   }, [utils]);
 

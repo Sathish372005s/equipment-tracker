@@ -31,7 +31,7 @@ export const useEquipmentSocket = (): {
     const invalidateEquipmentQueries = () => {
       void utils.equipment.getAll.invalidate();
       void utils.equipment.getStats.invalidate();
-      void utils.equipment.getCategories.invalidate();
+      void utils.category.getAll.invalidate();
     };
 
     const handleConnect = () => {

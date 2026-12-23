@@ -14,7 +14,6 @@ import { prisma } from "@/lib/prisma";
 import { emitEquipmentEvent } from "@/lib/socket/emitter";
 import { createTRPCRouter, protectedProcedure } from "@/server/api/trpc";
 import type {
-  EquipmentCategoryItem,
   EquipmentSortBy,
   EquipmentStats,
   SortOrder,
@@ -467,39 +466,6 @@ export const equipmentRouter = createTRPCRouter({
       };
     }),
 
-  getCategories: protectedProcedure.query(
-    (): Promise<EquipmentCategoryItem[]> =>
-      cached("categories", async () => {
-        const categories = await prisma.equipmentCategory.findMany({
-          where: { parentId: null },
-          orderBy: { name: "asc" },
-          include: {
-            children: {
-              orderBy: { name: "asc" },
-              include: { _count: { select: { equipment: true } } },
-            },
-            _count: { select: { equipment: true } },
-          },
-        });
-
-        return categories.map((category) => ({
-          id: category.id,
-          name: category.name,
-          description: category.description,
-          parentId: category.parentId,
-          parent: null,
-          equipmentCount: category._count.equipment,
-          children: category.children.map((child) => ({
-            id: child.id,
-            name: child.name,
-            description: child.description,
-            parentId: child.parentId,
-            equipmentCount: child._count.equipment,
-          })),
-        }));
-      }),
-  ),
-
   getEmployees: protectedProcedure.query(() =>
     cached("employees", () =>
       prisma.user.findMany({
@@ -556,76 +522,5 @@ export const equipmentRouter = createTRPCRouter({
       id: pin.equipment.id,
       name: pin.equipment.name,
     }));
-  }),
-
-  getMyAnalytics: protectedProcedure.query(async ({ ctx }) => {
-    const myItems = await prisma.equipment.findMany({
-      where: { createdById: ctx.user.id },
-      select: {
-        id: true,
-        status: true,
-        createdAt: true,
-        category: {
-          select: {
-            name: true,
-            parent: {
-              select: { name: true },
-            },
-          },
-        },
-      },
-    });
-
-    const statusOrder = [
-      { status: "AVAILABLE" as const, label: "Available" },
-      { status: "IN_USE" as const, label: "In Use" },
-      { status: "MAINTENANCE" as const, label: "Maintenance" },
-      { status: "RETIRED" as const, label: "Retired" },
-    ];
-
-    const byStatus = statusOrder.map((entry) => ({
-      ...entry,
-      count: myItems.filter((item) => item.status === entry.status).length,
-    }));
-
-    const categoryMap = new Map<string, number>();
-    for (const item of myItems) {
-      const topName = item.category.parent?.name ?? item.category.name;
-      categoryMap.set(topName, (categoryMap.get(topName) ?? 0) + 1);
-    }
-    const byCategory = Array.from(categoryMap.entries())
-      .map(([name, count]) => ({ name, count }))
-      .sort((a, b) => b.count - a.count);
-
-    // Build chronological last 6 months trend
-    const now = new Date();
-    const monthBuckets: { key: string; month: string; count: number }[] = [];
-    for (let i = 5; i >= 0; i -= 1) {
-      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-      const month = new Intl.DateTimeFormat("en-US", { month: "short" }).format(
-        d,
-      );
-      monthBuckets.push({ key, month, count: 0 });
-    }
-    const bucketByKey = new Map(monthBuckets.map((b) => [b.key, b]));
-    for (const item of myItems) {
-      const d = new Date(item.createdAt);
-      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-      const bucket = bucketByKey.get(key);
-      if (bucket) {
-        bucket.count += 1;
-      }
-    }
-
-    return {
-      total: myItems.length,
-      byStatus,
-      byCategory,
-      monthlyCreated: monthBuckets.map(({ month, count }) => ({
-        month,
-        count,
-      })),
-    };
   }),
 });

@@ -72,7 +72,7 @@ export const PinnedEquipmentView = ({ user }: { user: AuthUser }) => {
   );
 
   const pinnedQuery = trpc.equipment.getPinned.useQuery(queryInput);
-  const categoriesQuery = trpc.equipment.getCategories.useQuery();
+  const categoriesQuery = trpc.category.getAll.useQuery();
   const employeesQuery = trpc.equipment.getEmployees.useQuery();
 
   const invalidateAll = useCallback(async () => {

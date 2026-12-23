@@ -61,7 +61,7 @@ const trendChartConfig: ChartConfig = {
 };
 
 export const AnalyticsView = ({ user }: { user: AuthUser }) => {
-  const analyticsQuery = trpc.equipment.getMyAnalytics.useQuery();
+  const analyticsQuery = trpc.analytics.getMyAnalytics.useQuery();
   const data = analyticsQuery.data;
 
   const statusData = data?.byStatus ?? [];
